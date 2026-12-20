@@ -62,33 +62,33 @@ export default function LandingPage() {
     <div className="min-h-screen flex flex-col">
       {/* Top Navbar */}
       <header className="sticky top-0 z-40 border-b border-orange-200/80 dark:border-slate-800/90 bg-white/90 dark:bg-[#080C14]/90 backdrop-blur-md">
-        <div className="max-w-5xl mx-auto px-4 h-14 flex items-center justify-between gap-2">
-          <Link href="/" className="flex items-center gap-2.5 min-w-0">
+        <div className="max-w-5xl mx-auto px-3.5 sm:px-4 min-h-14 py-2 flex items-center justify-between gap-2">
+          <Link href="/" className="flex items-center gap-2.5 min-w-0 flex-1">
             <div className="w-9 h-9 rounded-xl bk-btn-primary flex items-center justify-center shrink-0">
               <Wallet className="w-4.5 h-4.5 text-white" />
             </div>
             <div className="min-w-0">
-              <span className="font-display text-base font-extrabold block leading-none">
+              <span className="font-display text-sm sm:text-base font-extrabold block leading-tight truncate">
                 BendaharaKu
               </span>
-              <span className="text-[10.5px] text-slate-500 dark:text-slate-400">
-                Sistem Kas & Transparansi Organisasi
+              <span className="text-[10px] sm:text-[10.5px] text-slate-500 dark:text-slate-400 block leading-tight truncate">
+                Kas & Transparansi Organisasi
               </span>
             </div>
           </Link>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             <button
               type="button"
               onClick={toggleTheme}
-              className="w-8 h-8 rounded-full bk-pill flex items-center justify-center text-orange-600 dark:text-orange-400 cursor-pointer"
+              className="w-8 h-8 rounded-full bk-pill flex items-center justify-center text-orange-600 dark:text-orange-400 cursor-pointer shrink-0"
               title="Ganti Tema"
             >
               {theme === "dark" ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
             </button>
             <Link
               href="/demo"
-              className="bk-btn-primary px-3.5 py-2 rounded-xl text-xs inline-flex items-center gap-1.5"
+              className="bk-btn-primary px-3 sm:px-3.5 py-2 rounded-xl text-xs inline-flex items-center gap-1.5 shrink-0 whitespace-nowrap"
             >
               <Play className="w-3.5 h-3.5 fill-current" />
               <span>Mode Demo</span>

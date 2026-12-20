@@ -17,7 +17,6 @@ import {
   Moon,
   QrCode,
   ShieldCheck,
-  SlidersHorizontal,
   Smartphone,
   Sun,
   UserCheck,
@@ -152,22 +151,13 @@ export default function PublicPortalPage() {
               })}
             </nav>
 
-            <Link
-              href="/demo"
-              className="px-2.5 py-1.5 rounded-xl bk-pill text-[11px] font-bold text-orange-700 dark:text-orange-300 inline-flex items-center gap-1"
-              title="Ganti Template Demo"
-            >
-              <SlidersHorizontal className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Ganti Demo</span>
-            </Link>
-
             <button
               type="button"
               onClick={() => setShowAdminModal(true)}
               className="px-2.5 sm:px-3 py-1.5 rounded-xl bk-btn-primary text-[11px] inline-flex items-center gap-1.5 cursor-pointer"
             >
               <LogIn className="w-3.5 h-3.5" />
-              <span>Admin</span>
+              <span>Login Admin</span>
             </button>
 
             <button
@@ -650,6 +640,13 @@ export default function PublicPortalPage() {
                   <span>Masuk Super Admin (Kelola Semua Mitra)</span>
                 </span>
               </button>
+
+              <Link
+                href="/demo"
+                className="w-full py-2.5 px-4 rounded-xl bk-pill text-xs font-bold text-center block text-orange-700 dark:text-orange-300"
+              >
+                Ganti Template Demo Lain
+              </Link>
             </div>
           </div>
         </div>
