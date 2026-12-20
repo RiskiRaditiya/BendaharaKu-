@@ -1,52 +1,83 @@
 "use client";
 
-import React, { useState } from "react";
+import React from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import {
   ArrowRight,
+  ArrowLeftRight,
   Building2,
+  CalendarCheck2,
   CheckCircle2,
+  FileCheck2,
+  MessageCircle,
   Moon,
+  Play,
   ShieldCheck,
+  SlidersHorizontal,
+  Sparkles,
   Sun,
-  UserCheck,
+  Users,
   Wallet,
 } from "lucide-react";
+import { buildWaOrderLink, CONTACT_WA_DISPLAY, ORG_PRESETS } from "@/lib/presets";
 import { useAppStore } from "@/lib/store";
-import { isSupabaseConfigured } from "@/lib/supabase";
 
-export default function HomePage() {
-  const router = useRouter();
-  const { loginDemo, theme, toggleTheme } = useAppStore();
-  const [email, setEmail] = useState("bendahara@organisasi.id");
-  const [password, setPassword] = useState("••••••••");
+const CORE_FEATURES = [
+  {
+    icon: Wallet,
+    title: "Dompet Dinamis Unlimited",
+    desc: "Tidak terbatas GoPay & Tunai. Bebas tambah 2, 4, 5, hingga 10+ dompet (Tunai, BCA, BRI, BSI, Mandiri, DANA, OVO, QRIS).",
+  },
+  {
+    icon: ArrowLeftRight,
+    title: "Transfer Antar Dompet",
+    desc: "Pindahkan saldo (misal tarik tunai dari Bank ke Brankas) tanpa merusak total pemasukan atau pengeluaran laporan.",
+  },
+  {
+    icon: ShieldCheck,
+    title: "Portal Transparansi Anggota",
+    desc: "Anggota atau warga bisa cek saldo real-time, status iuran, & rekening tujuan transfer langsung dari HP. Data sensitif tetap aman.",
+  },
+  {
+    icon: FileCheck2,
+    title: "Kwitansi Resmi Custom",
+    desc: "Cetak & unduh PNG kwitansi resmi lengkap dengan kop organisasi, terbilang otomatis, stempel, dan tanda tangan Bendahara sendiri.",
+  },
+  {
+    icon: Users,
+    title: "Iuran Fleksibel & Cicilan",
+    desc: "Mendukung iuran mingguan, bulanan, semester, atau sukarela (tanpa iuran wajib), lengkap dengan fitur cicilan & arsip anggota.",
+  },
+  {
+    icon: CalendarCheck2,
+    title: "Proker & Absensi Opsional",
+    desc: "Khusus organisasi/UKM bisa nyalakan modul Proker/RAB & Absensi Kaderisasi (hak akses dipisah agar pengurus internal tidak bisa ubah uang).",
+  },
+];
 
-  const handleLoginSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    loginDemo("owner", email);
-    router.push("/app");
-  };
+export default function LandingPage() {
+  const { theme, toggleTheme } = useAppStore();
 
   return (
     <div className="min-h-screen flex flex-col">
-      <header className="border-b border-orange-200/80 dark:border-slate-800 bg-white/85 dark:bg-[#080C14]/85 backdrop-blur-md sticky top-0 z-30">
-        <div className="max-w-5xl mx-auto px-4 h-14 flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bk-btn-primary flex items-center justify-center shadow-sm shadow-orange-500/25">
+      {/* Top Navbar */}
+      <header className="sticky top-0 z-40 border-b border-orange-200/80 dark:border-slate-800/90 bg-white/90 dark:bg-[#080C14]/90 backdrop-blur-md">
+        <div className="max-w-5xl mx-auto px-4 h-14 flex items-center justify-between gap-2">
+          <Link href="/" className="flex items-center gap-2.5 min-w-0">
+            <div className="w-9 h-9 rounded-xl bk-btn-primary flex items-center justify-center shrink-0">
               <Wallet className="w-4.5 h-4.5 text-white" />
             </div>
-            <div>
+            <div className="min-w-0">
               <span className="font-display text-base font-extrabold block leading-none">
                 BendaharaKu
               </span>
               <span className="text-[10.5px] text-slate-500 dark:text-slate-400">
-                Keuangan Organisasi Universal
+                Sistem Kas & Transparansi Organisasi
               </span>
             </div>
-          </div>
+          </Link>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
               onClick={toggleTheme}
@@ -56,165 +87,203 @@ export default function HomePage() {
               {theme === "dark" ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
             </button>
             <Link
-              href="/onboarding"
-              className="bk-btn-primary px-3.5 py-2 rounded-xl text-xs flex items-center gap-1.5"
+              href="/demo"
+              className="bk-btn-primary px-3.5 py-2 rounded-xl text-xs inline-flex items-center gap-1.5"
             >
-              <span>Buat Organisasi</span>
-              <ArrowRight className="w-3.5 h-3.5" />
+              <Play className="w-3.5 h-3.5 fill-current" />
+              <span>Mode Demo</span>
             </Link>
           </div>
         </div>
       </header>
 
-      <main className="max-w-5xl w-full mx-auto px-4 py-8 sm:py-12 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center flex-1">
-        {/* Hero Value Prop */}
-        <section className="lg:col-span-7 space-y-5">
+      <main className="max-w-5xl w-full mx-auto px-4 py-8 sm:py-12 space-y-12 flex-1">
+        {/* HERO PROMOSI */}
+        <section className="bk-greeting-card p-6 sm:p-8 space-y-6">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bk-pill text-xs font-bold text-orange-700 dark:text-orange-300">
-            <span className="w-2 h-2 rounded-full bg-emerald-500" />
-            <span>
-              {isSupabaseConfigured
-                ? "Terhubung ke Supabase Cloud"
-                : "Mode Preview Lokal Aktif (Siap Konek Supabase)"}
-            </span>
+            <Sparkles className="w-3.5 h-3.5" />
+            <span>Diadopsi dari Sistem Keuangan Nyata & Siap Pakai di HP</span>
           </div>
 
-          <h1 className="font-display text-3xl sm:text-4xl font-extrabold leading-tight">
-            Satu Aplikasi Kas untuk{" "}
-            <span className="text-orange-600 dark:text-orange-400">
-              UKM, RT/RW, Masjid, hingga Komunitas
-            </span>
-          </h1>
+          <div className="space-y-3 max-w-2xl">
+            <h1 className="font-display text-3xl sm:text-4xl font-extrabold leading-tight">
+              Kelola Uang Kas Organisasi Lebih Rapi, Transparan, &{" "}
+              <span className="text-orange-600 dark:text-orange-400">Bebas Ribet</span>
+            </h1>
+            <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed">
+              <strong>BendaharaKu</strong> membantu Bendahara UKM/Ormawa, RT/RW, Masjid/DKM,
+              hingga Komunitas mencatat pemasukan, pengeluaran, iuran anggota, dan saldo di banyak
+              rekening sekaligus dengan tampilan modern yang nyaman di HP.
+            </p>
+          </div>
 
-          <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed max-w-xl">
-            Bebas tambah dompet tanpa batas (Tunai, Bank apa pun, E-Wallet, QRIS),
-            transfer antar dompet tanpa merusak laporan, iuran fleksibel, dan kwitansi
-            resmi custom per organisasi.
-          </p>
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+            <Link
+              href="/demo"
+              className="bk-btn-primary px-5 py-3 rounded-xl text-sm inline-flex items-center justify-center gap-2"
+            >
+              <Play className="w-4 h-4 fill-current" />
+              <span>Coba Mode Demo (Pilih Template)</span>
+              <ArrowRight className="w-4 h-4" />
+            </Link>
+            <a
+              href={buildWaOrderLink()}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="px-5 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm inline-flex items-center justify-center gap-2 transition-all active:scale-98"
+            >
+              <MessageCircle className="w-4 h-4" />
+              <span>Order / Tanya Penyesuaian</span>
+            </a>
+          </div>
+        </section>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
-            {[
-              "Dompet Dinamis Unlimited (1, 4, 5+ akun)",
-              "Transfer Antar Dompet otomatis tercatat",
-              "1 Akun bisa kelola banyak organisasi",
-              "Panel Super Admin untuk kontrol mitra",
-            ].map((item) => (
+        {/* FITUR UNGGULAN (NILAI JUAL) */}
+        <section className="space-y-4">
+          <div className="space-y-1">
+            <div className="text-[11px] font-mono-num uppercase font-bold text-orange-600 dark:text-orange-400">
+              NILAI JUAL UTAMA
+            </div>
+            <h2 className="font-display text-xl sm:text-2xl font-extrabold">
+              Kenapa Organisasi Pindah ke BendaharaKu?
+            </h2>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+            {CORE_FEATURES.map((feat) => {
+              const Icon = feat.icon;
+              return (
+                <div key={feat.title} className="bk-card p-4 sm:p-5 space-y-2.5">
+                  <div className="w-10 h-10 rounded-xl bk-pill text-orange-600 dark:text-orange-400 flex items-center justify-center">
+                    <Icon className="w-5 h-5" />
+                  </div>
+                  <h3 className="font-display text-base font-extrabold">{feat.title}</h3>
+                  <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                    {feat.desc}
+                  </p>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* PERBEDAAN 4 TEMPLATE + 1 CUSTOM */}
+        <section className="space-y-4">
+          <div className="space-y-1">
+            <div className="text-[11px] font-mono-num uppercase font-bold text-orange-600 dark:text-orange-400">
+              5 PILIHAN TEMPLATE SIAP PAKAI
+            </div>
+            <h2 className="font-display text-xl sm:text-2xl font-extrabold">
+              Apa Bedanya Tiap Template Organisasi?
+            </h2>
+            <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 max-w-2xl">
+              Bukan cuma beda nama. Setiap template otomatis menyesuaikan istilah grup, siklus
+              iuran, modul yang aktif, dan susunan dompet default agar langsung pas dipakai.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+            {ORG_PRESETS.map((preset) => (
               <div
-                key={item}
-                className="flex items-center gap-2 text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-200"
+                key={preset.id}
+                className="bk-menu-card p-4 sm:p-5 flex flex-col justify-between gap-3.5"
               >
-                <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
-                <span>{item}</span>
+                <div className="space-y-2.5">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="flex items-center gap-2.5">
+                      <div className="w-9 h-9 rounded-xl bk-pill text-orange-600 dark:text-orange-400 flex items-center justify-center shrink-0">
+                        {preset.id === "custom" ? (
+                          <SlidersHorizontal className="w-4.5 h-4.5" />
+                        ) : (
+                          <Building2 className="w-4.5 h-4.5" />
+                        )}
+                      </div>
+                      <div>
+                        <h3 className="font-display text-sm sm:text-base font-extrabold">
+                          {preset.label}
+                        </h3>
+                        <span className="text-[11px] font-mono-num text-orange-600 dark:text-orange-400 font-bold">
+                          {preset.duesLabel}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                    {preset.subtitle}
+                  </p>
+
+                  <div className="space-y-1.5 pt-1">
+                    {preset.highlights.map((h) => (
+                      <div
+                        key={h}
+                        className="flex items-start gap-2 text-xs text-slate-700 dark:text-slate-200"
+                      >
+                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
+                        <span>{h}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="pt-2.5 border-t border-orange-200/70 dark:border-slate-800 flex items-center justify-between gap-2">
+                  <span className="text-[10.5px] font-mono-num text-slate-500 dark:text-slate-400">
+                    Grup: <strong>{preset.groupLabel}</strong>
+                  </span>
+                  <Link
+                    href={`/demo?template=${preset.id}`}
+                    className="px-3 py-1.5 rounded-xl bk-btn-primary text-xs inline-flex items-center gap-1"
+                  >
+                    <span>Coba Demo</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </Link>
+                </div>
               </div>
             ))}
           </div>
         </section>
 
-        {/* Login & Quick Demo Card */}
-        <section className="lg:col-span-5">
-          <div className="bk-card p-5 sm:p-6 shadow-sm space-y-4">
-            <div>
-              <h2 className="font-display text-lg font-extrabold">Masuk ke BendaharaKu</h2>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                Satu akun untuk semua organisasi yang kamu kelola.
-              </p>
+        {/* ORDER & CATATAN PENYESUAIAN */}
+        <section className="bk-hero-saldo p-6 sm:p-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-5">
+          <div className="space-y-2 max-w-xl">
+            <div className="text-[11px] font-mono-num uppercase font-extrabold bk-hero-saldo-title">
+              ORDER & PENYESUAIAN KHUSUS
             </div>
+            <h2 className="font-display text-xl sm:text-2xl font-extrabold bk-hero-saldo-amount">
+              Butuh Penyesuaian Nama, Fitur, atau Domain Sendiri?
+            </h2>
+            <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-200 leading-relaxed">
+              Setiap organisasi punya kebiasaan pencatatan yang berbeda. Jika butuh penyesuaian
+              khusus (penamaan kolom, dompet, kop kwitansi, domain custom, atau opsi beli putus
+              vs per periode), silakan hubungi langsung via WhatsApp di{" "}
+              <strong className="font-mono-num">{CONTACT_WA_DISPLAY}</strong>.
+            </p>
+          </div>
 
-            <form onSubmit={handleLoginSubmit} className="space-y-3">
-              <div>
-                <label className="block text-[11px] font-bold uppercase text-slate-500 dark:text-slate-400 mb-1">
-                  Email Akun
-                </label>
-                <input
-                  type="email"
-                  required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  className="w-full rounded-xl px-3.5 py-2.5 text-sm bk-pill focus:outline-none focus:ring-2 focus:ring-orange-500/40"
-                />
-              </div>
-              <div>
-                <label className="block text-[11px] font-bold uppercase text-slate-500 dark:text-slate-400 mb-1">
-                  Password
-                </label>
-                <input
-                  type="password"
-                  required
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  className="w-full rounded-xl px-3.5 py-2.5 text-sm bk-pill focus:outline-none focus:ring-2 focus:ring-orange-500/40"
-                />
-              </div>
-              <button
-                type="submit"
-                className="bk-btn-primary w-full py-2.5 rounded-xl text-sm cursor-pointer flex items-center justify-center gap-2"
-              >
-                <span>Masuk sebagai Bendahara</span>
-                <ArrowRight className="w-4 h-4" />
-              </button>
-            </form>
-
-            <div className="pt-3 border-t border-orange-200/70 dark:border-slate-800 space-y-2">
-              <div className="text-[11px] font-bold uppercase text-slate-500 dark:text-slate-400">
-                Uji Coba Cepat Peran (Mode Demo)
-              </div>
-              <div className="grid grid-cols-1 gap-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    loginDemo("super_admin", "superadmin@bendaharaku.id");
-                    router.push("/super-admin");
-                  }}
-                  className="w-full py-2 px-3 rounded-xl bg-slate-900 dark:bg-slate-800 hover:opacity-90 text-white text-xs font-bold flex items-center justify-between cursor-pointer"
-                >
-                  <span className="flex items-center gap-2">
-                    <ShieldCheck className="w-4 h-4 text-orange-400" />
-                    <span>Masuk sebagai Super Admin</span>
-                  </span>
-                  <ArrowRight className="w-3.5 h-3.5" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    loginDemo("owner", "bendahara@ldkimip.id");
-                    router.push("/app");
-                  }}
-                  className="w-full py-2 px-3 rounded-xl bk-pill hover:border-orange-400 text-xs font-bold flex items-center justify-between cursor-pointer"
-                >
-                  <span className="flex items-center gap-2">
-                    <Building2 className="w-4 h-4 text-orange-600 dark:text-orange-400" />
-                    <span>Masuk Demo Mitra (5 Dompet)</span>
-                  </span>
-                  <ArrowRight className="w-3.5 h-3.5 text-orange-600 dark:text-orange-400" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    loginDemo("internal", "kaderisasi@ldkimip.id");
-                    router.push("/app/kegiatan");
-                  }}
-                  className="w-full py-2 px-3 rounded-xl bk-pill hover:border-orange-400 text-xs font-bold flex items-center justify-between cursor-pointer"
-                >
-                  <span className="flex items-center gap-2">
-                    <UserCheck className="w-4 h-4 text-sky-600 dark:text-sky-400" />
-                    <span>Masuk Demo Kaderisasi (Non-Keuangan)</span>
-                  </span>
-                  <ArrowRight className="w-3.5 h-3.5 text-sky-600 dark:text-sky-400" />
-                </button>
-                <Link
-                  href="/onboarding"
-                  className="w-full py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center justify-between"
-                >
-                  <span className="flex items-center gap-2">
-                    <Building2 className="w-4 h-4" />
-                    <span>Onboarding Organisasi Baru</span>
-                  </span>
-                  <ArrowRight className="w-3.5 h-3.5" />
-                </Link>
-              </div>
-            </div>
+          <div className="flex flex-col sm:flex-row md:flex-col gap-2.5 w-full md:w-auto shrink-0">
+            <a
+              href={buildWaOrderLink()}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="px-5 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm inline-flex items-center justify-center gap-2 shadow-sm"
+            >
+              <MessageCircle className="w-4 h-4" />
+              <span>Hubungi via WhatsApp</span>
+            </a>
+            <Link
+              href="/demo"
+              className="px-5 py-3 rounded-xl bg-white dark:bg-slate-900 border border-orange-300 dark:border-slate-700 text-orange-700 dark:text-orange-300 font-bold text-xs sm:text-sm inline-flex items-center justify-center gap-2"
+            >
+              <Play className="w-4 h-4" />
+              <span>Coba Mode Demo Dulu</span>
+            </Link>
           </div>
         </section>
       </main>
+
+      <footer className="border-t border-orange-200/70 dark:border-slate-800 py-5 text-center text-xs text-slate-500 dark:text-slate-400">
+        BendaharaKu - Platform Manajemen Kas & Transparansi Organisasi
+      </footer>
     </div>
   );
 }

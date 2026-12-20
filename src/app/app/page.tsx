@@ -14,7 +14,7 @@ import {
   Wallet,
 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
-import { formatRupiah, WALLET_TYPE_LABELS } from "@/lib/presets";
+import { formatRupiah, WALLET_CARD_CLASS, WALLET_TYPE_LABELS } from "@/lib/presets";
 import { useAppStore } from "@/lib/store";
 import type { WalletType } from "@/lib/types";
 
@@ -69,14 +69,14 @@ export default function OrgDashboardPage() {
       title={activeOrg?.name || "Dashboard Organisasi"}
       subtitle={`Portal Publik: /o/${activeOrg?.slug || "-"} • ${enabledWallets.length} dompet aktif`}
     >
-      {/* Hero Consolidated Balance */}
-      <section className="bk-card p-5 space-y-4">
+      {/* Hero Consolidated Balance (Signature Bendahara2026 Sunset Orange) */}
+      <section className="bk-hero-saldo p-5 space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <div className="text-[11px] font-mono-num uppercase font-bold text-orange-600 dark:text-orange-400">
+            <div className="text-[11px] font-mono-num uppercase font-extrabold bk-hero-saldo-title">
               Total Saldo Gabungan ({enabledWallets.length} Dompet Aktif)
             </div>
-            <div className="font-mono-num text-3xl sm:text-4xl font-extrabold mt-1">
+            <div className="font-mono-num text-3xl sm:text-4xl font-black mt-1 bk-hero-saldo-amount">
               {formatRupiah(totalBalance)}
             </div>
           </div>
@@ -93,14 +93,14 @@ export default function OrgDashboardPage() {
                 href={`/o/${activeOrg.slug}`}
                 className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold inline-flex items-center gap-1.5"
               >
-                <span>Portal Anggota</span>
+                <span>Portal User</span>
               </Link>
             )}
           </div>
         </div>
 
         <div className="grid grid-cols-2 gap-2.5">
-          <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/25">
+          <div className="bk-flow-in p-3">
             <div className="text-[10.5px] font-mono-num uppercase font-bold text-emerald-700 dark:text-emerald-400">
               Total Pemasukan
             </div>
@@ -108,7 +108,7 @@ export default function OrgDashboardPage() {
               {formatRupiah(totalIncome)}
             </div>
           </div>
-          <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-500/10 border border-rose-200 dark:border-rose-500/25">
+          <div className="bk-flow-out p-3">
             <div className="text-[10.5px] font-mono-num uppercase font-bold text-rose-700 dark:text-rose-400">
               Total Pengeluaran
             </div>
@@ -119,7 +119,7 @@ export default function OrgDashboardPage() {
         </div>
       </section>
 
-      {/* Dynamic Wallets Grid (Unlimited) */}
+      {/* Dynamic Wallets Grid (Unlimited, Bendahara2026 Tinted Cards) */}
       <section className="space-y-2.5">
         <div className="flex items-center justify-between px-1">
           <h2 className="font-display text-sm sm:text-base font-extrabold">
@@ -134,20 +134,20 @@ export default function OrgDashboardPage() {
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
           {enabledWallets.map((w) => (
-            <div key={w.id} className="bk-card p-3.5 flex items-center justify-between gap-3">
+            <div key={w.id} className={`${WALLET_CARD_CLASS[w.type]} p-3.5 flex items-center justify-between gap-3`}>
               <div className="flex items-center gap-2.5 min-w-0">
-                <div className="w-9 h-9 rounded-xl bk-pill text-orange-600 dark:text-orange-400 flex items-center justify-center shrink-0">
+                <div className="w-9 h-9 rounded-xl bg-white/85 dark:bg-slate-900/75 flex items-center justify-center shrink-0">
                   <WalletIcon type={w.type} />
                 </div>
                 <div className="min-w-0">
-                  <div className="text-xs sm:text-sm font-bold truncate">{w.name}</div>
-                  <div className="text-[10.5px] text-slate-500 dark:text-slate-400 truncate font-mono-num">
+                  <div className="text-xs sm:text-sm font-extrabold truncate">{w.name}</div>
+                  <div className="text-[10.5px] text-slate-600 dark:text-slate-300 truncate font-mono-num">
                     {WALLET_TYPE_LABELS[w.type]} {w.account_number !== "-" ? `• ${w.account_number}` : ""}
                   </div>
                 </div>
               </div>
               <div className="text-right shrink-0">
-                <div className="font-mono-num text-xs sm:text-sm font-extrabold text-emerald-700 dark:text-emerald-400">
+                <div className="font-mono-num text-xs sm:text-sm font-black">
                   {formatRupiah(w.current_balance)}
                 </div>
               </div>

@@ -39,10 +39,16 @@ h1, h2, h3, .font-display {
   font-variant-numeric: tabular-nums;
 }
 
+/* Signature Bendahara2026 Surface System */
 .bk-card {
   background-color: var(--bg-card);
-  border: 1px solid var(--border-card);
+  border: 1.5px solid var(--border-card);
   border-radius: 1rem;
+  box-shadow: 0 4px 16px -4px rgba(255, 115, 0, 0.08);
+}
+.dark .bk-card {
+  border-width: 1px;
+  box-shadow: 0 10px 28px -10px rgba(0, 0, 0, 0.55);
 }
 
 .bk-pill {
@@ -50,17 +56,160 @@ h1, h2, h3, .font-display {
   border: 1px solid var(--border-card);
 }
 
+.bk-greeting-card {
+  background: linear-gradient(135deg, #FFFFFF 0%, #FFFBF7 50%, #FFF4E8 100%);
+  border: 1.5px solid #FED7AA;
+  border-left: 5px solid #FF7300;
+  border-radius: 1rem;
+  box-shadow: 0 10px 26px -6px rgba(255, 115, 0, 0.14);
+}
+.dark .bk-greeting-card {
+  background: linear-gradient(135deg, #0F1623 0%, #131D30 100%);
+  border: 1px solid #1E293B;
+  border-left: 5px solid #FF7300;
+  box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.5);
+}
+
+.bk-hero-saldo {
+  background: linear-gradient(135deg, #FFF7ED 0%, #FFEDD5 52%, #FED7AA 100%);
+  border: 1.5px solid #FF7300;
+  border-radius: 1.15rem;
+  box-shadow: 0 8px 24px -4px rgba(255, 115, 0, 0.22);
+}
+.dark .bk-hero-saldo {
+  background: linear-gradient(135deg, #171E2E 0%, #1C1917 55%, #27150A 100%);
+  border: 1px solid rgba(255, 115, 0, 0.45);
+  box-shadow: 0 10px 30px -8px rgba(255, 115, 0, 0.2);
+}
+
+.bk-hero-saldo-title {
+  color: #9A3412;
+}
+.dark .bk-hero-saldo-title {
+  color: #FDBA74;
+}
+
+.bk-hero-saldo-amount {
+  color: #C2410C;
+}
+.dark .bk-hero-saldo-amount {
+  color: #FFFFFF;
+}
+
+/* Dynamic Wallet Tinted Cards (Bendahara2026 GoPay/Tunai Style scaled to unlimited wallets) */
+.bk-wallet-cash {
+  background: linear-gradient(135deg, #F0FDF4 0%, #DCFCE7 100%);
+  border: 1.5px solid #86EFAC;
+  border-top: 3.5px solid #16A34A;
+  border-radius: 1rem;
+}
+.dark .bk-wallet-cash {
+  background: linear-gradient(135deg, #0F1A1A 0%, #0D1F1B 100%);
+  border: 1px solid rgba(16, 185, 129, 0.3);
+  border-top: 3.5px solid #10B981;
+}
+
+.bk-wallet-bank {
+  background: linear-gradient(135deg, #F0F9FF 0%, #E0F2FE 100%);
+  border: 1.5px solid #BAE6FD;
+  border-top: 3.5px solid #0284C7;
+  border-radius: 1rem;
+}
+.dark .bk-wallet-bank {
+  background: linear-gradient(135deg, #0F172A 0%, #0C1E33 100%);
+  border: 1px solid rgba(14, 165, 233, 0.3);
+  border-top: 3.5px solid #38BDF8;
+}
+
+.bk-wallet-ewallet {
+  background: linear-gradient(135deg, #F5F3FF 0%, #EDE9FE 100%);
+  border: 1.5px solid #DDD6FE;
+  border-top: 3.5px solid #7C3AED;
+  border-radius: 1rem;
+}
+.dark .bk-wallet-ewallet {
+  background: linear-gradient(135deg, #151428 0%, #1C1635 100%);
+  border: 1px solid rgba(139, 92, 246, 0.32);
+  border-top: 3.5px solid #A78BFA;
+}
+
+.bk-wallet-qris {
+  background: linear-gradient(135deg, #FFFBEB 0%, #FEF3C7 100%);
+  border: 1.5px solid #FDE68A;
+  border-top: 3.5px solid #D97706;
+  border-radius: 1rem;
+}
+.dark .bk-wallet-qris {
+  background: linear-gradient(135deg, #1E1810 0%, #261B0D 100%);
+  border: 1px solid rgba(245, 158, 11, 0.32);
+  border-top: 3.5px solid #FBBF24;
+}
+
+.bk-wallet-other {
+  background: linear-gradient(135deg, #F8FAFC 0%, #F1F5F9 100%);
+  border: 1.5px solid #CBD5E1;
+  border-top: 3.5px solid #475569;
+  border-radius: 1rem;
+}
+.dark .bk-wallet-other {
+  background: linear-gradient(135deg, #0F1623 0%, #162032 100%);
+  border: 1px solid #334155;
+  border-top: 3.5px solid #94A3B8;
+}
+
+.bk-flow-in {
+  background: #F0FDF4;
+  border: 1.5px solid #86EFAC;
+  border-radius: 0.9rem;
+}
+.dark .bk-flow-in {
+  background: rgba(16, 185, 129, 0.1);
+  border: 1px solid rgba(16, 185, 129, 0.28);
+}
+
+.bk-flow-out {
+  background: #FFF1F2;
+  border: 1.5px solid #FDA4AF;
+  border-radius: 0.9rem;
+}
+.dark .bk-flow-out {
+  background: rgba(244, 63, 94, 0.1);
+  border: 1px solid rgba(244, 63, 94, 0.28);
+}
+
+.bk-menu-card {
+  background: linear-gradient(180deg, #FFFFFF 0%, #FFFBF7 60%, #FFF5EB 100%);
+  border: 1.5px solid #FED7AA;
+  border-radius: 1rem;
+  box-shadow: 0 4px 14px -2px rgba(255, 115, 0, 0.08);
+  transition: transform 0.16s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+.bk-menu-card:hover {
+  border-color: #FF7300;
+  box-shadow: 0 8px 20px -4px rgba(255, 115, 0, 0.18);
+}
+.bk-menu-card:active {
+  transform: scale(0.98);
+}
+.dark .bk-menu-card {
+  background: #0F1623;
+  border: 1px solid #1E293B;
+  box-shadow: 0 8px 22px -10px rgba(0, 0, 0, 0.5);
+}
+.dark .bk-menu-card:hover {
+  border-color: rgba(255, 115, 0, 0.55);
+}
+
 .bk-btn-primary {
   background: linear-gradient(135deg, #FF7300 0%, #EA580C 100%);
-  color: #FFFFFF;
+  color: #FFFFFF !important;
   font-weight: 700;
+  box-shadow: 0 4px 14px rgba(255, 115, 0, 0.26);
   transition: transform 0.15s ease, opacity 0.15s ease;
 }
-
 .bk-btn-primary:hover {
-  opacity: 0.94;
+  opacity: 0.95;
 }
-
 .bk-btn-primary:active {
-  transform: scale(0.98);
+  transform: scale(0.97);
 }

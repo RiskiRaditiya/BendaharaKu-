@@ -17,7 +17,7 @@ import type {
 } from "./types";
 import { ORG_PRESETS } from "./presets";
 
-const STORAGE_KEY = "bendaharaku_state_v2";
+const STORAGE_KEY = "bendaharaku_state_v3";
 
 interface AppState {
   user: SessionUser | null;
@@ -117,8 +117,37 @@ const INITIAL_STATE: AppState = {
         },
       },
     },
+    {
+      id: "org-demo-4",
+      slug: "komunitas-desain",
+      name: "Komunitas Desain Polimedia",
+      org_type: "komunitas",
+      plan_type: "period_6m",
+      plan_status: "active",
+      expired_at: "2027-06-30",
+      member_count: 24,
+      storage_mb: 6.5,
+      settings: {
+        dues_cycle: "weekly",
+        dues_amount: 5000,
+        modules: { proker: false, absensi: false, public_portal: true },
+        member_fields: ORG_PRESETS[3].memberFields,
+        kwitansi: {
+          org_name: "KOMUNITAS DESAIN POLIMEDIA",
+          org_subtitle: "Kas Rutin Mingguan",
+          kota: "Jakarta",
+          jabatan_ttd: "Bendahara Komunitas",
+          nama_ttd: "Salsa Nabila",
+          nim_ttd: "",
+          use_stempel: true,
+          stempel_url: "",
+          ttd_url: "",
+        },
+      },
+    },
   ],
   wallets: [
+    // Org 1: UKM / Organisasi
     {
       id: "w-1",
       organization_id: "org-demo-1",
@@ -136,7 +165,7 @@ const INITIAL_STATE: AppState = {
       name: "Bank BSI Organisasi",
       type: "bank",
       account_number: "7192837465",
-      account_holder: "LDK IMIP Polimedia",
+      account_holder: "Organisasi Kampus",
       opening_balance: 2000000,
       current_balance: 4850000,
       is_active: true,
@@ -158,7 +187,7 @@ const INITIAL_STATE: AppState = {
       name: "GoPay Bendahara",
       type: "ewallet",
       account_number: "089603102069",
-      account_holder: "Bendahara Ikhwan",
+      account_holder: "Bendahara",
       opening_balance: 150000,
       current_balance: 680000,
       is_active: true,
@@ -169,9 +198,122 @@ const INITIAL_STATE: AppState = {
       name: "QRIS Donasi & Kas",
       type: "qris",
       account_number: "ID1029384756",
-      account_holder: "LDK IMIP",
+      account_holder: "Organisasi",
       opening_balance: 0,
       current_balance: 420000,
+      is_active: true,
+    },
+    // Org 2: RT/RW
+    {
+      id: "w-rt-1",
+      organization_id: "org-demo-2",
+      name: "Kas Tunai RT",
+      type: "cash",
+      account_number: "-",
+      account_holder: "Pak Budi (Bendahara RT)",
+      opening_balance: 850000,
+      current_balance: 1850000,
+      is_active: true,
+    },
+    {
+      id: "w-rt-2",
+      organization_id: "org-demo-2",
+      name: "Bank BCA Kas Warga",
+      type: "bank",
+      account_number: "8820193847",
+      account_holder: "Kas RT 04 Melati",
+      opening_balance: 4000000,
+      current_balance: 6400000,
+      is_active: true,
+    },
+    {
+      id: "w-rt-3",
+      organization_id: "org-demo-2",
+      name: "DANA Bendahara RT",
+      type: "ewallet",
+      account_number: "081288991122",
+      account_holder: "Budi Santoso",
+      opening_balance: 250000,
+      current_balance: 750000,
+      is_active: true,
+    },
+    // Org 3: Masjid / DKM
+    {
+      id: "w-dkm-1",
+      organization_id: "org-demo-3",
+      name: "Kotak Amal Tunai",
+      type: "cash",
+      account_number: "-",
+      account_holder: "DKM Al-Ikhlas",
+      opening_balance: 1250000,
+      current_balance: 3250000,
+      is_active: true,
+    },
+    {
+      id: "w-dkm-2",
+      organization_id: "org-demo-3",
+      name: "Bank BSI Operasional",
+      type: "bank",
+      account_number: "7001928374",
+      account_holder: "DKM Masjid Al-Ikhlas",
+      opening_balance: 10000000,
+      current_balance: 14500000,
+      is_active: true,
+    },
+    {
+      id: "w-dkm-3",
+      organization_id: "org-demo-3",
+      name: "Bank BSI Pembangunan",
+      type: "bank",
+      account_number: "7001928999",
+      account_holder: "Panitia Renovasi",
+      opening_balance: 20000000,
+      current_balance: 28750000,
+      is_active: true,
+    },
+    {
+      id: "w-dkm-4",
+      organization_id: "org-demo-3",
+      name: "QRIS Infaq Masjid",
+      type: "qris",
+      account_number: "ID4455667788",
+      account_holder: "Masjid Al-Ikhlas",
+      opening_balance: 900000,
+      current_balance: 2400000,
+      is_active: true,
+    },
+    // Org 4: Komunitas
+    {
+      id: "w-kom-1",
+      organization_id: "org-demo-4",
+      name: "Tunai Bendahara",
+      type: "cash",
+      account_number: "-",
+      account_holder: "Salsa Nabila",
+      opening_balance: 120000,
+      current_balance: 320000,
+      is_active: true,
+    },
+    {
+      id: "w-kom-2",
+      organization_id: "org-demo-4",
+      name: "SeaBank Kas Bersama",
+      type: "bank",
+      account_number: "901283746511",
+      account_holder: "Salsa Nabila",
+      opening_balance: 650000,
+      current_balance: 1150000,
+      is_active: true,
+    },
+    {
+      id: "w-kom-3",
+      organization_id: "org-demo-4",
+      name: "DANA Komunitas",
+      type: "ewallet",
+      account_number: "085711223344",
+      account_holder: "Salsa Nabila",
+      opening_balance: 200000,
+      current_balance: 480000,
       is_active: true,
     },
   ],
@@ -220,6 +362,61 @@ const INITIAL_STATE: AppState = {
       description: "Tarik tunai dari Bank BSI ke Brankas Tunai",
       status: "verified",
       tx_date: "2026-12-18",
+    },
+    {
+      id: "tx-rt-1",
+      organization_id: "org-demo-2",
+      account_id: "w-rt-2",
+      type: "income",
+      amount: 1550000,
+      category: "Iuran Warga",
+      description: "Rekap iuran keamanan & kebersihan Blok A-C",
+      status: "verified",
+      tx_date: "2026-12-12",
+    },
+    {
+      id: "tx-rt-2",
+      organization_id: "org-demo-2",
+      account_id: "w-rt-1",
+      type: "expense",
+      amount: 650000,
+      category: "Kebersihan",
+      description: "Honor petugas sampah & fogging lingkungan",
+      status: "verified",
+      tx_date: "2026-12-15",
+    },
+    {
+      id: "tx-dkm-1",
+      organization_id: "org-demo-3",
+      account_id: "w-dkm-1",
+      type: "income",
+      amount: 2150000,
+      category: "Infaq Jumat",
+      description: "Perolehan kotak amal shalat Jumat pekan ke-2",
+      status: "verified",
+      tx_date: "2026-12-11",
+    },
+    {
+      id: "tx-dkm-2",
+      organization_id: "org-demo-3",
+      account_id: "w-dkm-2",
+      type: "expense",
+      amount: 950000,
+      category: "Operasional Masjid",
+      description: "Token listrik masjid & perawatan sound system",
+      status: "verified",
+      tx_date: "2026-12-14",
+    },
+    {
+      id: "tx-kom-1",
+      organization_id: "org-demo-4",
+      account_id: "w-kom-2",
+      type: "income",
+      amount: 360000,
+      category: "Kas Mingguan",
+      description: "Iuran mingguan anggota komunitas pekan 1-3",
+      status: "verified",
+      tx_date: "2026-12-16",
     },
   ],
   members: [
@@ -298,6 +495,16 @@ const INITIAL_STATE: AppState = {
       address: "",
       is_active: false,
     },
+    // RT/RW Members
+    { id: "m-rt-1", organization_id: "org-demo-2", full_name: "Bapak Hendra Wijaya", no_induk: "", divisi: "Blok A No. 04", jabatan: "Warga", prodi_instansi: "", gender: "", birth_date: "", no_wa: "6281211112222", email: "", address: "Jl. Melati Blok A4", is_active: true },
+    { id: "m-rt-2", organization_id: "org-demo-2", full_name: "Ibu Siti Rahmawati", no_induk: "", divisi: "Blok B No. 12", jabatan: "Warga", prodi_instansi: "", gender: "", birth_date: "", no_wa: "6281211113333", email: "", address: "Jl. Melati Blok B12", is_active: true },
+    { id: "m-rt-3", organization_id: "org-demo-2", full_name: "Bapak Agus Pratama", no_induk: "", divisi: "Blok C No. 02", jabatan: "Ketua Keamanan", prodi_instansi: "", gender: "", birth_date: "", no_wa: "6281211114444", email: "", address: "Jl. Melati Blok C2", is_active: true },
+    // Masjid DKM Members
+    { id: "m-dkm-1", organization_id: "org-demo-3", full_name: "H. Ahmad Fauzi", no_induk: "", divisi: "Bendahara DKM", jabatan: "Bendahara", prodi_instansi: "", gender: "", birth_date: "", no_wa: "6281399990001", email: "", address: "RT 02", is_active: true },
+    { id: "m-dkm-2", organization_id: "org-demo-3", full_name: "Ust. Salman Alfarisi", no_induk: "", divisi: "Bidang Dakwah", jabatan: "Koordinator", prodi_instansi: "", gender: "", birth_date: "", no_wa: "6281399990002", email: "", address: "RT 03", is_active: true },
+    // Komunitas Members
+    { id: "m-kom-1", organization_id: "org-demo-4", full_name: "Salsa Nabila", no_induk: "", divisi: "Desain UI", jabatan: "Bendahara", prodi_instansi: "Semester 5", gender: "", birth_date: "", no_wa: "6285711223344", email: "salsa@example.com", address: "", is_active: true },
+    { id: "m-kom-2", organization_id: "org-demo-4", full_name: "Raka Mahendra", no_induk: "", divisi: "Motion", jabatan: "Anggota", prodi_instansi: "Semester 3", gender: "", birth_date: "", no_wa: "6285711225566", email: "raka@example.com", address: "", is_active: true },
   ],
   duesPayments: [
     { id: "d-1", organization_id: "org-demo-1", member_id: "m-1", period_year: 2026, period_label: "Jan", amount: 10000, paid_amount: 10000, status: "verified", wallet_id: "w-4", paid_at: "2026-01-15" },
@@ -306,6 +513,12 @@ const INITIAL_STATE: AppState = {
     { id: "d-4", organization_id: "org-demo-1", member_id: "m-2", period_year: 2026, period_label: "Jan", amount: 10000, paid_amount: 10000, status: "verified", wallet_id: "w-1", paid_at: "2026-01-20" },
     { id: "d-5", organization_id: "org-demo-1", member_id: "m-2", period_year: 2026, period_label: "Feb", amount: 10000, paid_amount: 5000, status: "partial", wallet_id: "w-1", paid_at: "2026-02-22" },
     { id: "d-6", organization_id: "org-demo-1", member_id: "m-3", period_year: 2026, period_label: "Jan", amount: 10000, paid_amount: 10000, status: "verified", wallet_id: "w-5", paid_at: "2026-01-12" },
+    { id: "d-rt-1", organization_id: "org-demo-2", member_id: "m-rt-1", period_year: 2026, period_label: "Jan", amount: 25000, paid_amount: 25000, status: "verified", wallet_id: "w-rt-2", paid_at: "2026-01-10" },
+    { id: "d-rt-2", organization_id: "org-demo-2", member_id: "m-rt-1", period_year: 2026, period_label: "Feb", amount: 25000, paid_amount: 25000, status: "verified", wallet_id: "w-rt-2", paid_at: "2026-02-09" },
+    { id: "d-rt-3", organization_id: "org-demo-2", member_id: "m-rt-2", period_year: 2026, period_label: "Jan", amount: 25000, paid_amount: 25000, status: "verified", wallet_id: "w-rt-3", paid_at: "2026-01-11" },
+    { id: "d-kom-1", organization_id: "org-demo-4", member_id: "m-kom-1", period_year: 2026, period_label: "M1", amount: 5000, paid_amount: 5000, status: "verified", wallet_id: "w-kom-2", paid_at: "2026-12-02" },
+    { id: "d-kom-2", organization_id: "org-demo-4", member_id: "m-kom-1", period_year: 2026, period_label: "M2", amount: 5000, paid_amount: 5000, status: "verified", wallet_id: "w-kom-2", paid_at: "2026-12-09" },
+    { id: "d-kom-3", organization_id: "org-demo-4", member_id: "m-kom-2", period_year: 2026, period_label: "M1", amount: 5000, paid_amount: 5000, status: "verified", wallet_id: "w-kom-3", paid_at: "2026-12-03" },
   ],
   activities: [
     {
@@ -328,6 +541,28 @@ const INITIAL_STATE: AppState = {
       estimated_date: "2026-03-20",
       target_peserta: "Semua",
       rab_total: 350000,
+      status: "Running",
+    },
+    {
+      id: "act-rt-1",
+      organization_id: "org-demo-2",
+      name: "Kerja Bakti & Fogging Lingkungan",
+      jenis: "Program Kerja",
+      divisi: "Lingkungan RT 04",
+      estimated_date: "2026-04-05",
+      target_peserta: "Semua",
+      rab_total: 850000,
+      status: "Running",
+    },
+    {
+      id: "act-dkm-1",
+      organization_id: "org-demo-3",
+      name: "Renovasi Tempat Wudhu & Kanopi",
+      jenis: "Program Kerja",
+      divisi: "Panitia Pembangunan",
+      estimated_date: "2026-05-10",
+      target_peserta: "Semua",
+      rab_total: 15000000,
       status: "Running",
     },
   ],
@@ -372,9 +607,10 @@ interface StoreContextValue extends AppState {
     memberId: string,
     status: AttendanceRecord["status"]
   ) => void;
-  loginDemo: (role: UserRole, email?: string) => void;
+  loginDemo: (role: UserRole, email?: string, orgId?: string) => void;
   logout: () => void;
   switchOrg: (orgId: string) => void;
+  launchPresetDemo: (presetId: Organization["org_type"], walletCount: number) => string;
   createOrganization: (input: {
     name: string;
     slug: string;
@@ -462,11 +698,11 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     });
   };
 
-  const loginDemo = (role: UserRole, email?: string) => {
-    const firstOrgId = state.organizations[0]?.id || "org-demo-1";
+  const loginDemo = (role: UserRole, email?: string, orgId?: string) => {
+    const targetOrgId = orgId || state.user?.active_org_id || state.organizations[0]?.id || "org-demo-1";
     const names: Record<UserRole, string> = {
       super_admin: "Super Admin BendaharaKu",
-      owner: "Riski Raditiya (Bendahara)",
+      owner: "Bendahara Organisasi",
       bendahara: "Bendahara Organisasi",
       internal: "Admin Kaderisasi",
     };
@@ -477,9 +713,41 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         email: email || `${role}@bendaharaku.id`,
         full_name: names[role],
         role,
-        active_org_id: firstOrgId,
+        active_org_id: targetOrgId,
       },
     }));
+  };
+
+  const launchPresetDemo = (presetId: Organization["org_type"], walletCount: number): string => {
+    const preset = ORG_PRESETS.find((p) => p.id === presetId) || ORG_PRESETS[0];
+    const targetOrg =
+      state.organizations.find((o) => o.slug === preset.demoSlug) || state.organizations[0];
+    if (!targetOrg) return preset.demoSlug;
+
+    const chosenCount = Math.max(1, Math.min(walletCount, preset.suggestedWallets.length));
+    const freshWallets: PaymentAccount[] = preset.suggestedWallets
+      .slice(0, chosenCount)
+      .map((w, idx) => ({
+        id: `w-demo-${targetOrg.id}-${idx}`,
+        organization_id: targetOrg.id,
+        name: w.name,
+        type: w.type,
+        account_number: w.account_number,
+        account_holder: w.account_holder,
+        opening_balance: w.opening_balance,
+        current_balance: w.opening_balance,
+        is_active: true,
+      }));
+
+    setState((prev) => ({
+      ...prev,
+      wallets: [
+        ...prev.wallets.filter((w) => w.organization_id !== targetOrg.id),
+        ...freshWallets,
+      ],
+      user: prev.user ? { ...prev.user, active_org_id: targetOrg.id } : prev.user,
+    }));
+    return targetOrg.slug;
   };
 
   const logout = () => {
@@ -817,6 +1085,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         loginDemo,
         logout,
         switchOrg,
+        launchPresetDemo,
         createOrganization,
         updateOrgSettings,
         updateOrgStatus,
