@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import { CheckCircle2, Download, FileText, Plus, X } from "lucide-react";
+import { CheckCircle2, Copy, Download, FileText, MessageCircle, Plus, X } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { downloadKwitansiPng, terbilangRupiah, type KwitansiPayload } from "@/lib/kwitansi";
 import { DUES_CYCLE_LABELS, formatRupiah } from "@/lib/presets";
@@ -16,6 +16,8 @@ export default function KasPage() {
   const [payAmount, setPayAmount] = useState("");
   const [walletId, setWalletId] = useState("");
   const [kwitansiModal, setKwitansiModal] = useState<KwitansiPayload | null>(null);
+  const [showReminderModal, setShowReminderModal] = useState(false);
+  const [copiedId, setCopiedId] = useState("");
 
   const activeOnlyMembers = useMemo(
     () => activeMembers.filter((m) => m.is_active),
@@ -95,6 +97,19 @@ export default function KasPage() {
         </div>
       ) : (
         <section className="space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-mono-num font-bold text-slate-500 dark:text-slate-400">
+              {activeOnlyMembers.length} Anggota Aktif
+            </span>
+            <button
+              type="button"
+              onClick={() => setShowReminderModal(true)}
+              className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              <MessageCircle className="w-3.5 h-3.5" />
+              <span>Pengingat WA & Email</span>
+            </button>
+          </div>
           {activeOnlyMembers.map((m) => {
             const memberDues = activeDues.filter((d) => d.member_id === m.id);
             const verifiedCount = memberDues.filter((d) => d.status === "verified").length;
@@ -335,6 +350,82 @@ export default function KasPage() {
               <Download className="w-4 h-4" />
               <span>Unduh Kwitansi PNG HD</span>
             </button>
+          </div>
+        </div>
+      )}
+
+      {/* Modal Auto-Reminder WA & Email */}
+      {showReminderModal && activeOrg && (
+        <div
+          onClick={(e) => e.target === e.currentTarget && setShowReminderModal(false)}
+          className="fixed inset-0 z-50 bg-black/80 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto"
+        >
+          <div className="bk-card w-full max-w-md p-5 space-y-3.5 my-auto">
+            <div className="flex items-center justify-between">
+              <div>
+                <h2 className="font-display text-base font-extrabold">Pengingat Iuran Kas</h2>
+                <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                  Kirim pesan formal WhatsApp atau salin teks pengingat ke anggota.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowReminderModal(false)}
+                className="w-8 h-8 rounded-full bk-pill flex items-center justify-center cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="space-y-2 max-h-80 overflow-y-auto">
+              {activeOnlyMembers.map((m) => {
+                const paidCount = activeDues.filter(
+                  (d) => d.member_id === m.id && d.status === "verified"
+                ).length;
+                const unpaidCount = Math.max(0, 3 - paidCount);
+                const msg = `Assalamu'alaikum / Halo ${m.full_name}, izin mengingatkan iuran kas ${activeOrg.name} sebesar ${formatRupiah(
+                  Math.max(1, unpaidCount) * nominal
+                )}. Pembayaran dapat dilakukan melalui rekening resmi di portal ${activeOrg.name}. Terima kasih.`;
+                const waUrl = m.no_wa
+                  ? `https://wa.me/${m.no_wa.replace(/[^\d]/g, "")}?text=${encodeURIComponent(msg)}`
+                  : "";
+                return (
+                  <div key={m.id} className="p-3 rounded-xl bk-pill flex items-center justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="text-xs font-bold truncate">{m.full_name}</div>
+                      <div className="text-[10.5px] text-slate-500 dark:text-slate-400">
+                        {paidCount} periode lunas
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          navigator.clipboard?.writeText(msg);
+                          setCopiedId(m.id);
+                          setTimeout(() => setCopiedId(""), 1500);
+                        }}
+                        className="px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-orange-200 dark:border-slate-700 text-[10.5px] font-bold inline-flex items-center gap-1 cursor-pointer"
+                      >
+                        <Copy className="w-3 h-3" />
+                        <span>{copiedId === m.id ? "Tersalin" : "Salin"}</span>
+                      </button>
+                      {waUrl && (
+                        <a
+                          href={waUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="px-2.5 py-1.5 rounded-lg bg-emerald-600 text-white text-[10.5px] font-bold inline-flex items-center gap-1"
+                        >
+                          <MessageCircle className="w-3 h-3" />
+                          <span>WA</span>
+                        </a>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
           </div>
         </div>
       )}

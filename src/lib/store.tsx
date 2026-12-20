@@ -17,7 +17,7 @@ import type {
 } from "./types";
 import { ORG_PRESETS } from "./presets";
 
-const STORAGE_KEY = "bendaharaku_state_v3";
+const STORAGE_KEY = "bendaharaku_state_v4";
 
 interface AppState {
   user: SessionUser | null;
@@ -28,6 +28,7 @@ interface AppState {
   duesPayments: DuesPaymentRecord[];
   activities: ActivityRecord[];
   attendance: AttendanceRecord[];
+  lockedPeriods: Record<string, string[]>;
 }
 
 const INITIAL_STATE: AppState = {
@@ -364,6 +365,34 @@ const INITIAL_STATE: AppState = {
       tx_date: "2026-12-18",
     },
     {
+      id: "tx-pend-1",
+      organization_id: "org-demo-1",
+      account_id: "w-4",
+      type: "income",
+      amount: 20000,
+      paid_amount: 0,
+      category: "Iuran Kas",
+      description: "Pengajuan Kas Talitha Ranti (Feb, Mar 2026)",
+      status: "pending",
+      member_id: "m-4",
+      period_labels: ["Feb", "Mar"],
+      tx_date: "2026-12-19",
+    },
+    {
+      id: "tx-pend-2",
+      organization_id: "org-demo-1",
+      account_id: "w-5",
+      type: "income",
+      amount: 10000,
+      paid_amount: 0,
+      category: "Iuran Kas",
+      description: "Pengajuan Kas Nurul Kamilah (Feb 2026)",
+      status: "pending",
+      member_id: "m-3",
+      period_labels: ["Feb"],
+      tx_date: "2026-12-20",
+    },
+    {
       id: "tx-rt-1",
       organization_id: "org-demo-2",
       account_id: "w-rt-2",
@@ -530,6 +559,11 @@ const INITIAL_STATE: AppState = {
       estimated_date: "2026-02-15",
       target_peserta: "Semua",
       rab_total: 1200000,
+      belanja_bahan: 450000,
+      belanja_sewa: 350000,
+      belanja_jasa: 250000,
+      belanja_lainnya: 150000,
+      realisasi_total: 1080000,
       status: "Selesai",
     },
     {
@@ -541,6 +575,11 @@ const INITIAL_STATE: AppState = {
       estimated_date: "2026-03-20",
       target_peserta: "Semua",
       rab_total: 350000,
+      belanja_bahan: 150000,
+      belanja_sewa: 0,
+      belanja_jasa: 150000,
+      belanja_lainnya: 50000,
+      realisasi_total: 220000,
       status: "Running",
     },
     {
@@ -552,6 +591,11 @@ const INITIAL_STATE: AppState = {
       estimated_date: "2026-04-05",
       target_peserta: "Semua",
       rab_total: 850000,
+      belanja_bahan: 400000,
+      belanja_sewa: 200000,
+      belanja_jasa: 200000,
+      belanja_lainnya: 50000,
+      realisasi_total: 650000,
       status: "Running",
     },
     {
@@ -563,6 +607,11 @@ const INITIAL_STATE: AppState = {
       estimated_date: "2026-05-10",
       target_peserta: "Semua",
       rab_total: 15000000,
+      belanja_bahan: 9000000,
+      belanja_sewa: 1500000,
+      belanja_jasa: 4000000,
+      belanja_lainnya: 500000,
+      realisasi_total: 8200000,
       status: "Running",
     },
   ],
@@ -571,6 +620,9 @@ const INITIAL_STATE: AppState = {
     { id: "att-2", organization_id: "org-demo-1", activity_id: "act-1", member_id: "m-2", status: "hadir_wajib" },
     { id: "att-3", organization_id: "org-demo-1", activity_id: "act-1", member_id: "m-3", status: "hadir_wajib" },
   ],
+  lockedPeriods: {
+    "org-demo-1": ["2026-01", "2026-02"],
+  },
 };
 
 interface StoreContextValue extends AppState {
@@ -601,12 +653,32 @@ interface StoreContextValue extends AppState {
     estimated_date: string;
     target_peserta: "Semua" | "Ikhwan" | "Akhwat";
     rab_total: number;
+    belanja_bahan?: number;
+    belanja_sewa?: number;
+    belanja_jasa?: number;
+    belanja_lainnya?: number;
   }) => void;
   setAttendanceStatus: (
     activityId: string,
     memberId: string,
     status: AttendanceRecord["status"]
   ) => void;
+  submitPublicKasPayment: (input: {
+    organization_id: string;
+    member_id: string;
+    member_name: string;
+    wallet_id: string;
+    period_labels: string[];
+    amount: number;
+    proof_url?: string;
+  }) => void;
+  approveTransaction: (txId: string) => void;
+  approvePartialTransaction: (txId: string, paidAmount: number) => void;
+  rejectTransaction: (txId: string) => void;
+  deleteTransaction: (txId: string) => void;
+  reconcileWallet: (walletId: string, actualBalance: number, note: string) => void;
+  toggleLockPeriod: (periodYm: string) => void;
+  activeLockedPeriods: string[];
   loginDemo: (role: UserRole, email?: string, orgId?: string) => void;
   logout: () => void;
   switchOrg: (orgId: string) => void;
@@ -836,6 +908,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const activeDues = state.duesPayments.filter((d) => d.organization_id === activeOrgId);
   const activeActivities = state.activities.filter((a) => a.organization_id === activeOrgId);
   const activeAttendance = state.attendance.filter((a) => a.organization_id === activeOrgId);
+  const activeLockedPeriods = state.lockedPeriods?.[activeOrgId] || [];
 
   const addMember: StoreContextValue["addMember"] = (input) => {
     if (!activeOrgId) return;
@@ -925,6 +998,12 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const addActivity: StoreContextValue["addActivity"] = (input) => {
     if (!activeOrgId) return;
     const isInternal = state.user?.role === "internal";
+    const bahan = isInternal ? 0 : Math.max(0, Number(input.belanja_bahan) || 0);
+    const sewa = isInternal ? 0 : Math.max(0, Number(input.belanja_sewa) || 0);
+    const jasa = isInternal ? 0 : Math.max(0, Number(input.belanja_jasa) || 0);
+    const lainnya = isInternal ? 0 : Math.max(0, Number(input.belanja_lainnya) || 0);
+    const sumBreakdown = bahan + sewa + jasa + lainnya;
+    const finalRab = isInternal ? 0 : sumBreakdown > 0 ? sumBreakdown : Math.max(0, Number(input.rab_total) || 0);
     const next: ActivityRecord = {
       id: "act-" + Date.now(),
       organization_id: activeOrgId,
@@ -933,10 +1012,176 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       divisi: input.divisi.trim() || "Umum",
       estimated_date: input.estimated_date || new Date().toISOString().slice(0, 10),
       target_peserta: input.target_peserta,
-      rab_total: isInternal ? 0 : Math.max(0, Number(input.rab_total) || 0),
+      rab_total: finalRab,
+      belanja_bahan: bahan,
+      belanja_sewa: sewa,
+      belanja_jasa: jasa,
+      belanja_lainnya: lainnya,
+      realisasi_total: 0,
       status: "Running",
     };
     setState((prev) => ({ ...prev, activities: [next, ...prev.activities] }));
+  };
+
+  const submitPublicKasPayment: StoreContextValue["submitPublicKasPayment"] = (input) => {
+    const today = new Date().toISOString().slice(0, 10);
+    const tx: TransactionRecord = {
+      id: "tx-pub-" + Date.now(),
+      organization_id: input.organization_id,
+      account_id: input.wallet_id,
+      type: "income",
+      amount: input.amount,
+      paid_amount: 0,
+      category: "Iuran Kas",
+      description: `Pengajuan Kas ${input.member_name} (${input.period_labels.join(", ")} 2026)`,
+      status: "pending",
+      proof_url: input.proof_url || "",
+      member_id: input.member_id,
+      period_labels: input.period_labels,
+      tx_date: today,
+    };
+    setState((prev) => ({ ...prev, transactions: [tx, ...prev.transactions] }));
+  };
+
+  const approveTransaction = (txId: string) => {
+    const tx = state.transactions.find((t) => t.id === txId);
+    if (!tx || tx.status === "verified") return;
+    const remainingToAdd = Math.max(0, tx.amount - (tx.paid_amount || 0));
+    const today = new Date().toISOString().slice(0, 10);
+    setState((prev) => {
+      const nextDues = [...prev.duesPayments];
+      if (tx.member_id && tx.period_labels && tx.period_labels.length > 0) {
+        const perPeriod = Math.round(tx.amount / tx.period_labels.length);
+        tx.period_labels.forEach((lbl) => {
+          const idx = nextDues.findIndex(
+            (d) =>
+              d.organization_id === tx.organization_id &&
+              d.member_id === tx.member_id &&
+              d.period_label === lbl
+          );
+          if (idx >= 0) {
+            nextDues[idx] = { ...nextDues[idx], paid_amount: perPeriod, status: "verified", paid_at: today };
+          } else {
+            nextDues.push({
+              id: `d-apv-${Date.now()}-${lbl}`,
+              organization_id: tx.organization_id,
+              member_id: tx.member_id!,
+              period_year: 2026,
+              period_label: lbl,
+              amount: perPeriod,
+              paid_amount: perPeriod,
+              status: "verified",
+              wallet_id: tx.account_id,
+              paid_at: today,
+            });
+          }
+        });
+      }
+      return {
+        ...prev,
+        duesPayments: nextDues,
+        transactions: prev.transactions.map((t) =>
+          t.id === txId ? { ...t, status: "verified", paid_amount: t.amount } : t
+        ),
+        wallets: prev.wallets.map((w) =>
+          w.id === tx.account_id ? { ...w, current_balance: w.current_balance + remainingToAdd } : w
+        ),
+      };
+    });
+  };
+
+  const approvePartialTransaction = (txId: string, paidAmount: number) => {
+    const tx = state.transactions.find((t) => t.id === txId);
+    const val = Math.max(0, Number(paidAmount) || 0);
+    if (!tx || val <= 0) return;
+    const nextPaid = Math.min(tx.amount, (tx.paid_amount || 0) + val);
+    const isNowFull = nextPaid >= tx.amount;
+    if (isNowFull) {
+      approveTransaction(txId);
+      return;
+    }
+    setState((prev) => ({
+      ...prev,
+      transactions: prev.transactions.map((t) =>
+        t.id === txId ? { ...t, status: "partial", paid_amount: nextPaid } : t
+      ),
+      wallets: prev.wallets.map((w) =>
+        w.id === tx.account_id ? { ...w, current_balance: w.current_balance + val } : w
+      ),
+    }));
+  };
+
+  const rejectTransaction = (txId: string) => {
+    setState((prev) => ({
+      ...prev,
+      transactions: prev.transactions.map((t) =>
+        t.id === txId ? { ...t, status: "rejected" } : t
+      ),
+    }));
+  };
+
+  const deleteTransaction = (txId: string) => {
+    const tx = state.transactions.find((t) => t.id === txId);
+    if (!tx) return;
+    setState((prev) => ({
+      ...prev,
+      transactions: prev.transactions.filter((t) => t.id !== txId),
+      wallets: prev.wallets.map((w) => {
+        if (tx.status !== "verified") return w;
+        if (tx.type === "income" && w.id === tx.account_id) {
+          return { ...w, current_balance: w.current_balance - tx.amount };
+        }
+        if (tx.type === "expense" && w.id === tx.account_id) {
+          return { ...w, current_balance: w.current_balance + tx.amount };
+        }
+        if (tx.type === "transfer") {
+          if (w.id === tx.account_id) return { ...w, current_balance: w.current_balance + tx.amount };
+          if (w.id === tx.target_account_id) return { ...w, current_balance: w.current_balance - tx.amount };
+        }
+        return w;
+      }),
+    }));
+  };
+
+  const reconcileWallet = (walletId: string, actualBalance: number, note: string) => {
+    const w = state.wallets.find((x) => x.id === walletId);
+    if (!w) return;
+    const diff = actualBalance - w.current_balance;
+    if (diff === 0) return;
+    const tx: TransactionRecord = {
+      id: "tx-rek-" + Date.now(),
+      organization_id: w.organization_id,
+      account_id: walletId,
+      type: diff > 0 ? "income" : "expense",
+      amount: Math.abs(diff),
+      category: "Rekonsiliasi Saldo",
+      description: note.trim() || `Penyesuaian saldo aktual ${w.name}`,
+      status: "verified",
+      tx_date: new Date().toISOString().slice(0, 10),
+    };
+    setState((prev) => ({
+      ...prev,
+      wallets: prev.wallets.map((x) =>
+        x.id === walletId ? { ...x, current_balance: actualBalance } : x
+      ),
+      transactions: [tx, ...prev.transactions],
+    }));
+  };
+
+  const toggleLockPeriod = (periodYm: string) => {
+    if (!activeOrgId) return;
+    setState((prev) => {
+      const cur = prev.lockedPeriods?.[activeOrgId] || [];
+      const exists = cur.includes(periodYm);
+      const next = exists ? cur.filter((p) => p !== periodYm) : [...cur, periodYm].sort();
+      return {
+        ...prev,
+        lockedPeriods: {
+          ...(prev.lockedPeriods || {}),
+          [activeOrgId]: next,
+        },
+      };
+    });
   };
 
   const setAttendanceStatus: StoreContextValue["setAttendanceStatus"] = (
@@ -1082,6 +1327,14 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         recordDuesPayment,
         addActivity,
         setAttendanceStatus,
+        submitPublicKasPayment,
+        approveTransaction,
+        approvePartialTransaction,
+        rejectTransaction,
+        deleteTransaction,
+        reconcileWallet,
+        toggleLockPeriod,
+        activeLockedPeriods,
         loginDemo,
         logout,
         switchOrg,

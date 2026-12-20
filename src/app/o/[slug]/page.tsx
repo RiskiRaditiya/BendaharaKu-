@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import {
@@ -9,20 +9,29 @@ import {
   ArrowUpRight,
   BarChart3,
   Briefcase,
+  CheckCircle2,
   Coins,
   Download,
+  FileSpreadsheet,
+  HelpCircle,
   Home,
   Landmark,
   LogIn,
   Moon,
+  Printer,
   QrCode,
+  Receipt,
+  Search,
   ShieldCheck,
   Smartphone,
   Sun,
+  Upload,
   UserCheck,
   Wallet,
   X,
 } from "lucide-react";
+import { CashflowChart } from "@/components/CashflowChart";
+import { DemoGuidedTour, type TourStep } from "@/components/DemoGuidedTour";
 import { downloadKwitansiPng } from "@/lib/kwitansi";
 import {
   DUES_CYCLE_LABELS,
@@ -31,9 +40,32 @@ import {
   WALLET_TYPE_LABELS,
 } from "@/lib/presets";
 import { useAppStore } from "@/lib/store";
-import type { WalletType } from "@/lib/types";
+import type { ActivityRecord, TransactionRecord, WalletType } from "@/lib/types";
 
-type PortalTab = "dashboard" | "kas" | "kegiatan" | "laporan";
+type PortalTab = "dashboard" | "kas" | "riwayat" | "kegiatan" | "laporan";
+
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
+
+const PORTAL_TOUR_STEPS: TourStep[] = [
+  {
+    targetId: "tour-hero-saldo",
+    title: "1. Total Saldo & Banyak Dompet Dinamis",
+    description:
+      "Saldo dari seluruh rekening Bank, E-Wallet, QRIS, dan Tunai otomatis digabung secara transparan dan real-time.",
+  },
+  {
+    targetId: "tour-quick-menu",
+    title: "2. Bayar Kas Mandiri & Kwitansi Resmi",
+    description:
+      "Anggota bisa mengajukan bayar kas + upload bukti transfer sendiri, lalu mengunduh Kwitansi Resmi setelah diverifikasi Bendahara.",
+  },
+  {
+    targetId: "tour-login-admin",
+    title: "3. Coba Sisi Admin Bendahara & Kaderisasi",
+    description:
+      "Klik tombol Login Admin di pojok kanan atas untuk langsung mencoba verifikasi kas pending, tambah dompet baru, transfer saldo, atau ganti template demo.",
+  },
+];
 
 function WalletIcon({ type }: { type: WalletType }) {
   if (type === "bank") return <Landmark className="w-4 h-4" />;
@@ -55,26 +87,68 @@ export default function PublicPortalPage() {
     theme,
     toggleTheme,
     loginDemo,
+    submitPublicKasPayment,
   } = useAppStore();
 
   const [tab, setTab] = useState<PortalTab>("dashboard");
   const [showAdminModal, setShowAdminModal] = useState(false);
-  const [showPayInfoModal, setShowPayInfoModal] = useState(false);
+  const [showPayWizard, setShowPayWizard] = useState(false);
+  const [replayTour, setReplayTour] = useState(false);
+
+  // Riwayat filters & Detail modals
+  const [txFilterType, setTxFilterType] = useState<"all" | "income" | "expense" | "transfer">("all");
+  const [txFilterWallet, setTxFilterWallet] = useState("");
+  const [txSearch, setTxSearch] = useState("");
+  const [detailTx, setDetailTx] = useState<TransactionRecord | null>(null);
+  const [detailProker, setDetailProker] = useState<ActivityRecord | null>(null);
+
+  // Wizard Bayar Kas Mandiri state
+  const [wizMemberId, setWizMemberId] = useState("");
+  const [wizPeriods, setWizPeriods] = useState<string[]>([]);
+  const [wizWalletId, setWizWalletId] = useState("");
+  const [wizProofUrl, setWizProofUrl] = useState("");
+  const [wizSuccess, setWizSuccess] = useState(false);
 
   const org = organizations.find((o) => o.slug === params?.slug) || organizations[0];
-  const orgWallets = wallets.filter((w) => w.organization_id === org?.id && w.is_active);
-  const orgTransactions = transactions.filter((t) => t.organization_id === org?.id);
-  const orgMembers = members.filter((m) => m.organization_id === org?.id && m.is_active);
-  const orgDues = duesPayments.filter((d) => d.organization_id === org?.id);
-  const orgActivities = activities.filter((a) => a.organization_id === org?.id);
+  const orgWallets = useMemo(
+    () => wallets.filter((w) => w.organization_id === org?.id && w.is_active),
+    [wallets, org?.id]
+  );
+  const orgTransactions = useMemo(
+    () => transactions.filter((t) => t.organization_id === org?.id && t.status !== "rejected"),
+    [transactions, org?.id]
+  );
+  const orgMembers = useMemo(
+    () => members.filter((m) => m.organization_id === org?.id && m.is_active),
+    [members, org?.id]
+  );
+  const orgDues = useMemo(
+    () => duesPayments.filter((d) => d.organization_id === org?.id),
+    [duesPayments, org?.id]
+  );
+  const orgActivities = useMemo(
+    () => activities.filter((a) => a.organization_id === org?.id),
+    [activities, org?.id]
+  );
 
+  const verifiedTransactions = orgTransactions.filter((t) => t.status === "verified");
   const totalBalance = orgWallets.reduce((sum, w) => sum + w.current_balance, 0);
-  const totalIn = orgTransactions
+  const totalIn = verifiedTransactions
     .filter((t) => t.type === "income")
     .reduce((sum, t) => sum + t.amount, 0);
-  const totalOut = orgTransactions
+  const totalOut = verifiedTransactions
     .filter((t) => t.type === "expense")
     .reduce((sum, t) => sum + t.amount, 0);
+
+  const filteredTx = useMemo(() => {
+    const q = txSearch.trim().toLowerCase();
+    return orgTransactions.filter((t) => {
+      if (txFilterType !== "all" && t.type !== txFilterType) return false;
+      if (txFilterWallet && t.account_id !== txFilterWallet) return false;
+      if (q && !`${t.description} ${t.category}`.toLowerCase().includes(q)) return false;
+      return true;
+    });
+  }, [orgTransactions, txFilterType, txFilterWallet, txSearch]);
 
   if (!org) {
     return (
@@ -90,6 +164,12 @@ export default function PublicPortalPage() {
   }
 
   const walletNameMap = new Map(orgWallets.map((w) => [w.id, w.name]));
+  const periodLabels =
+    org.settings.dues_cycle === "semester"
+      ? ["Smt 1", "Smt 2"]
+      : org.settings.dues_cycle === "weekly"
+      ? ["M1", "M2", "M3", "M4"]
+      : MONTHS;
 
   const quickLoginAs = (role: "owner" | "internal" | "super_admin") => {
     loginDemo(role, `${role}@${org.slug}.id`, org.id);
@@ -99,21 +179,83 @@ export default function PublicPortalPage() {
     else router.push("/app");
   };
 
-  const navItems: Array<{ id: PortalTab; label: string; icon: React.ComponentType<{ className?: string }> }> = [
-    { id: "dashboard", label: "Dashboard", icon: Home },
+  const openPayWizard = () => {
+    setWizMemberId(orgMembers[0]?.id || "");
+    setWizPeriods([]);
+    setWizWalletId(orgWallets[0]?.id || "");
+    setWizProofUrl("");
+    setWizSuccess(false);
+    setShowPayWizard(true);
+  };
+
+  const handleWizardProof = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const f = e.target.files?.[0];
+    if (!f) return;
+    const reader = new FileReader();
+    reader.onload = () => setWizProofUrl(String(reader.result || ""));
+    reader.readAsDataURL(f);
+  };
+
+  const handleSubmitWizard = (e: React.FormEvent) => {
+    e.preventDefault();
+    const member = orgMembers.find((m) => m.id === wizMemberId);
+    if (!member || wizPeriods.length === 0 || !wizWalletId) return;
+    const total = wizPeriods.length * (org.settings.dues_amount || 10000);
+    submitPublicKasPayment({
+      organization_id: org.id,
+      member_id: member.id,
+      member_name: member.full_name,
+      wallet_id: wizWalletId,
+      period_labels: wizPeriods,
+      amount: total,
+      proof_url: wizProofUrl,
+    });
+    setWizSuccess(true);
+  };
+
+  const exportCsvReport = () => {
+    const rows = [
+      ["Tanggal", "Jenis", "Kategori", "Dompet", "Status", "Nominal", "Keterangan"],
+      ...orgTransactions.map((t) => [
+        t.tx_date,
+        t.type,
+        t.category,
+        walletNameMap.get(t.account_id) || "-",
+        t.status,
+        String(t.amount),
+        t.description.replace(/,/g, " "),
+      ]),
+    ];
+    const csv = rows.map((r) => r.join(",")).join("\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `Laporan_${org.slug}_2026.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const navItems: Array<{
+    id: PortalTab;
+    label: string;
+    icon: React.ComponentType<{ className?: string }>;
+  }> = [
+    { id: "dashboard", label: "Beranda", icon: Home },
     { id: "kas", label: "Bayar Kas", icon: Coins },
+    { id: "riwayat", label: "Riwayat", icon: Receipt },
     ...(org.settings.modules.proker
-      ? [{ id: "kegiatan" as const, label: "Kegiatan", icon: Briefcase }]
+      ? [{ id: "kegiatan" as const, label: "Proker", icon: Briefcase }]
       : []),
     { id: "laporan", label: "Laporan", icon: BarChart3 },
   ];
 
   return (
     <div className="min-h-screen flex flex-col pb-22 md:pb-10">
-      {/* Top Header (Mirip Bendahara2026) */}
+      {/* Top Header */}
       <header className="sticky top-0 z-40 border-b border-orange-200/80 dark:border-slate-800 bg-white/92 dark:bg-[#080C14]/92 backdrop-blur-md">
-        <div className="max-w-5xl mx-auto px-3.5 sm:px-5 h-14 flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2.5 min-w-0">
+        <div className="max-w-5xl mx-auto px-3.5 sm:px-5 min-h-14 py-2 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5 min-w-0 flex-1">
             <div className="w-9 h-9 rounded-xl bk-btn-primary flex items-center justify-center shrink-0">
               <Wallet className="w-4.5 h-4.5 text-white" />
             </div>
@@ -121,14 +263,13 @@ export default function PublicPortalPage() {
               <div className="font-display text-sm sm:text-base font-extrabold truncate leading-tight">
                 {org.name}
               </div>
-              <div className="text-[10.5px] text-slate-500 dark:text-slate-400 truncate">
+              <div className="text-[10px] sm:text-[10.5px] text-slate-500 dark:text-slate-400 truncate leading-tight">
                 Portal Transparansi Keuangan
               </div>
             </div>
           </div>
 
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-            {/* Desktop Tabs */}
             <nav className="hidden md:flex items-center gap-1 mr-1">
               {navItems.map((item) => {
                 const Icon = item.icon;
@@ -138,7 +279,7 @@ export default function PublicPortalPage() {
                     key={item.id}
                     type="button"
                     onClick={() => setTab(item.id)}
-                    className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-all ${
+                    className={`px-2.5 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-all ${
                       active
                         ? "bk-btn-primary"
                         : "text-slate-600 dark:text-slate-300 hover:bg-orange-50 dark:hover:bg-slate-800"
@@ -153,8 +294,21 @@ export default function PublicPortalPage() {
 
             <button
               type="button"
+              onClick={() => {
+                setTab("dashboard");
+                setReplayTour(true);
+              }}
+              className="w-8 h-8 rounded-full bk-pill flex items-center justify-center text-slate-600 dark:text-slate-300 cursor-pointer shrink-0"
+              title="Buka Panduan Mode Demo"
+            >
+              <HelpCircle className="w-4 h-4" />
+            </button>
+
+            <button
+              id="tour-login-admin"
+              type="button"
               onClick={() => setShowAdminModal(true)}
-              className="px-2.5 sm:px-3 py-1.5 rounded-xl bk-btn-primary text-[11px] inline-flex items-center gap-1.5 cursor-pointer"
+              className="px-2.5 sm:px-3 py-1.5 rounded-xl bk-btn-primary text-[11px] inline-flex items-center gap-1.5 cursor-pointer shrink-0 whitespace-nowrap"
             >
               <LogIn className="w-3.5 h-3.5" />
               <span>Login Admin</span>
@@ -173,28 +327,25 @@ export default function PublicPortalPage() {
       </header>
 
       <main className="max-w-5xl w-full mx-auto px-3.5 sm:px-5 py-4 sm:py-6 space-y-4 flex-1">
-        {/* TAB 1: DASHBOARD USER (DNA VISUAL BENDAHARA2026) */}
+        {/* TAB 1: DASHBOARD USER */}
         {tab === "dashboard" && (
           <>
-            {/* Greeting Card */}
-            <section className="bk-greeting-card p-4 sm:p-5 flex items-center justify-between gap-3">
-              <div className="min-w-0">
-                <div className="inline-flex items-center gap-1.5 text-[10.5px] font-mono-num font-bold text-emerald-700 dark:text-emerald-400 uppercase">
-                  <ShieldCheck className="w-3.5 h-3.5" />
-                  <span>Transparansi Real-Time Aktif</span>
-                </div>
-                <h1 className="font-display text-base sm:text-xl font-extrabold mt-0.5 truncate">
-                  Selamat Datang di Kas {org.name}
-                </h1>
-                <p className="text-xs text-slate-600 dark:text-slate-300 mt-0.5">
-                  Pantau total saldo di {orgWallets.length} dompet, cek status iuran, dan unduh
-                  kwitansi resmi kapan saja.
-                </p>
+            <section className="bk-greeting-card p-4 sm:p-5">
+              <div className="inline-flex items-center gap-1.5 text-[10.5px] font-mono-num font-bold text-emerald-700 dark:text-emerald-400 uppercase">
+                <ShieldCheck className="w-3.5 h-3.5" />
+                <span>Transparansi Real-Time Aktif</span>
               </div>
+              <h1 className="font-display text-base sm:text-xl font-extrabold mt-0.5 truncate">
+                Selamat Datang di Kas {org.name}
+              </h1>
+              <p className="text-xs text-slate-600 dark:text-slate-300 mt-0.5">
+                Pantau total saldo di {orgWallets.length} dompet, ajukan bayar kas mandiri, dan
+                unduh kwitansi resmi kapan saja.
+              </p>
             </section>
 
-            {/* Hero Total Saldo Card (Signature Sunset Orange Bendahara2026) */}
-            <section className="bk-hero-saldo p-5 space-y-4">
+            {/* Hero Saldo */}
+            <section id="tour-hero-saldo" className="bk-hero-saldo p-5 space-y-4">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
                   <div className="text-[11px] font-mono-num uppercase font-extrabold bk-hero-saldo-title">
@@ -204,17 +355,18 @@ export default function PublicPortalPage() {
                     {formatRupiah(totalBalance)}
                   </div>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setShowPayInfoModal(true)}
-                  className="bk-btn-primary px-3.5 py-2 rounded-xl text-xs inline-flex items-center gap-1.5 cursor-pointer"
-                >
-                  <Coins className="w-3.5 h-3.5" />
-                  <span>Info Transfer Kas</span>
-                </button>
+                {org.settings.dues_cycle !== "none" && (
+                  <button
+                    type="button"
+                    onClick={openPayWizard}
+                    className="bk-btn-primary px-3.5 py-2 rounded-xl text-xs inline-flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <Coins className="w-3.5 h-3.5" />
+                    <span>Bayar Kas Mandiri</span>
+                  </button>
+                )}
               </div>
 
-              {/* Flow In & Flow Out */}
               <div className="grid grid-cols-2 gap-2.5">
                 <div className="bk-flow-in p-3">
                   <div className="text-[10px] font-mono-num uppercase font-bold text-emerald-700 dark:text-emerald-400">
@@ -235,7 +387,7 @@ export default function PublicPortalPage() {
               </div>
             </section>
 
-            {/* Dynamic Wallet Sub-Saldo Cards (Skala dari 2 sampai 5+ dompet) */}
+            {/* Sub-Saldo Per Dompet Dinamis */}
             <section className="space-y-2.5">
               <div className="flex items-center justify-between px-0.5">
                 <h2 className="font-display text-sm sm:text-base font-extrabold">
@@ -270,8 +422,11 @@ export default function PublicPortalPage() {
               </div>
             </section>
 
+            {/* Grafik Arus Kas Bulanan */}
+            <CashflowChart transactions={orgTransactions} />
+
             {/* Quick Menu Grid (Mirip Bendahara2026) */}
-            <section className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+            <section id="tour-quick-menu" className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
               <button
                 type="button"
                 onClick={() => setTab("kas")}
@@ -280,9 +435,23 @@ export default function PublicPortalPage() {
                 <div className="w-9 h-9 rounded-xl bk-pill text-orange-600 dark:text-orange-400 flex items-center justify-center">
                   <Coins className="w-4.5 h-4.5" />
                 </div>
-                <div className="font-display text-sm font-extrabold">Bayar & Cek Kas</div>
+                <div className="font-display text-sm font-extrabold">Bayar Kas</div>
                 <div className="text-[11px] text-slate-500 dark:text-slate-400">
-                  Cek lunas & unduh kwitansi resmi
+                  Cek lunas & kwitansi
+                </div>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setTab("riwayat")}
+                className="bk-menu-card p-3.5 text-left space-y-1.5 cursor-pointer"
+              >
+                <div className="w-9 h-9 rounded-xl bk-pill text-orange-600 dark:text-orange-400 flex items-center justify-center">
+                  <Receipt className="w-4.5 h-4.5" />
+                </div>
+                <div className="font-display text-sm font-extrabold">Riwayat Kas</div>
+                <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                  {orgTransactions.length} transaksi & bukti
                 </div>
               </button>
 
@@ -297,7 +466,7 @@ export default function PublicPortalPage() {
                   </div>
                   <div className="font-display text-sm font-extrabold">Program Kerja</div>
                   <div className="text-[11px] text-slate-500 dark:text-slate-400">
-                    {orgActivities.length} kegiatan & estimasi RAB
+                    {orgActivities.length} proker & RAB
                   </div>
                 </button>
               )}
@@ -310,26 +479,37 @@ export default function PublicPortalPage() {
                 <div className="w-9 h-9 rounded-xl bk-pill text-orange-600 dark:text-orange-400 flex items-center justify-center">
                   <BarChart3 className="w-4.5 h-4.5" />
                 </div>
-                <div className="font-display text-sm font-extrabold">Laporan Keuangan</div>
+                <div className="font-display text-sm font-extrabold">Laporan</div>
                 <div className="text-[11px] text-slate-500 dark:text-slate-400">
-                  Ringkasan kas masuk & keluar
+                  Grafik & export Excel
                 </div>
               </button>
             </section>
 
-            {/* Transaksi Terbaru */}
+            {/* Transaksi Terkini (klik untuk Detail Bukti) */}
             <section className="bk-card p-4 sm:p-5 space-y-3">
-              <h2 className="font-display text-sm sm:text-base font-extrabold">
-                Riwayat Transaksi Terbaru
-              </h2>
+              <div className="flex items-center justify-between">
+                <h2 className="font-display text-sm sm:text-base font-extrabold">
+                  Transaksi Terkini
+                </h2>
+                <button
+                  type="button"
+                  onClick={() => setTab("riwayat")}
+                  className="text-xs font-bold text-orange-600 dark:text-orange-400 cursor-pointer"
+                >
+                  Lihat Semua
+                </button>
+              </div>
               <div className="space-y-2">
-                {orgTransactions.slice(0, 6).map((tx) => {
+                {orgTransactions.slice(0, 5).map((tx) => {
                   const isInc = tx.type === "income";
                   const isTrf = tx.type === "transfer";
                   return (
-                    <div
+                    <button
                       key={tx.id}
-                      className="p-3 rounded-xl bk-pill flex items-center justify-between gap-2.5"
+                      type="button"
+                      onClick={() => setDetailTx(tx)}
+                      className="w-full p-3 rounded-xl bk-pill hover:border-orange-400 flex items-center justify-between gap-2.5 text-left cursor-pointer"
                     >
                       <div className="flex items-center gap-2.5 min-w-0">
                         <div
@@ -350,7 +530,14 @@ export default function PublicPortalPage() {
                           )}
                         </div>
                         <div className="min-w-0">
-                          <div className="text-xs font-bold truncate">{tx.description}</div>
+                          <div className="text-xs font-bold truncate flex items-center gap-1.5">
+                            <span className="truncate">{tx.description}</span>
+                            {tx.status === "pending" && (
+                              <span className="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300 text-[9px] font-mono-num shrink-0">
+                                PENDING
+                              </span>
+                            )}
+                          </div>
                           <div className="text-[10.5px] text-slate-500 dark:text-slate-400 font-mono-num truncate">
                             {tx.tx_date} • {walletNameMap.get(tx.account_id) || "Dompet"}
                           </div>
@@ -368,50 +555,45 @@ export default function PublicPortalPage() {
                         {isTrf ? "" : isInc ? "+" : "-"}
                         {formatRupiah(tx.amount)}
                       </div>
-                    </div>
+                    </button>
                   );
                 })}
-                {orgTransactions.length === 0 && (
-                  <div className="py-6 text-center text-xs text-slate-500 dark:text-slate-400">
-                    Belum ada transaksi tercatat.
-                  </div>
-                )}
               </div>
             </section>
           </>
         )}
 
-        {/* TAB 2: BAYAR KAS & KWITANSI */}
+        {/* TAB 2: BAYAR KAS MANDIRI & KWITANSI */}
         {tab === "kas" && (
           <section className="space-y-3.5">
             <div className="bk-card p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h1 className="font-display text-base sm:text-lg font-extrabold">
-                  Tracking Iuran & Kwitansi Resmi
+                  Pembayaran & Tracking Kas
                 </h1>
                 <p className="text-xs text-slate-500 dark:text-slate-400">
                   {DUES_CYCLE_LABELS[org.settings.dues_cycle]}{" "}
                   {org.settings.dues_amount > 0 ? `• ${formatRupiah(org.settings.dues_amount)}` : ""}
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={() => setShowPayInfoModal(true)}
-                className="bk-btn-primary px-3.5 py-2 rounded-xl text-xs inline-flex items-center gap-1.5 cursor-pointer"
-              >
-                <Landmark className="w-3.5 h-3.5" />
-                <span>Rekening Tujuan Transfer</span>
-              </button>
+              {org.settings.dues_cycle !== "none" && (
+                <button
+                  type="button"
+                  onClick={openPayWizard}
+                  className="bk-btn-primary px-4 py-2 rounded-xl text-xs inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Coins className="w-3.5 h-3.5" />
+                  <span>Ajukan Bayar Kas</span>
+                </button>
+              )}
             </div>
 
             {org.settings.dues_cycle === "none" ? (
               <div className="bk-card p-6 text-center space-y-2">
-                <h2 className="font-display text-base font-extrabold">
-                  Mode Infaq / Donasi Sukarela
-                </h2>
+                <h2 className="font-display text-base font-extrabold">Mode Infaq / Sukarela</h2>
                 <p className="text-xs text-slate-500 dark:text-slate-400">
-                  Template ini tidak mewajibkan iuran bulanan. Klik tombol Rekening Tujuan Transfer
-                  di atas untuk melihat daftar rekening/QRIS resmi.
+                  Template ini tidak menggunakan iuran wajib bulanan. Gunakan rekening di halaman
+                  Beranda untuk menyalurkan infaq/donasi.
                 </p>
               </div>
             ) : (
@@ -422,49 +604,68 @@ export default function PublicPortalPage() {
                   );
                   const totalPaid = verified.reduce((s, d) => s + d.paid_amount, 0);
                   return (
-                    <div
-                      key={m.id}
-                      className="bk-card p-3.5 flex items-center justify-between gap-3"
-                    >
-                      <div className="min-w-0">
-                        <div className="text-xs sm:text-sm font-bold truncate">{m.full_name}</div>
-                        <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
-                          {m.divisi || "Anggota"} • {verified.length} periode lunas terverifikasi
+                    <div key={m.id} className="bk-card p-3.5 space-y-2.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="min-w-0">
+                          <div className="text-xs sm:text-sm font-bold truncate">{m.full_name}</div>
+                          <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                            {m.divisi || "Anggota"} • {verified.length}/{periodLabels.length} Lunas
+                          </div>
                         </div>
+                        {verified.length > 0 && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              downloadKwitansiPng(
+                                {
+                                  noKwitansi: `KWT/2026/${org.slug.toUpperCase().slice(0, 6)}/${m.id.toUpperCase()}`,
+                                  memberName: m.full_name,
+                                  noInduk: m.no_induk || "-",
+                                  divisi: m.divisi || "-",
+                                  jabatan: m.jabatan || "Anggota",
+                                  year: 2026,
+                                  paidLabels: verified.map((v) => v.period_label),
+                                  totalAmount: totalPaid,
+                                  tanggalCetak: new Date().toLocaleDateString("id-ID", {
+                                    day: "2-digit",
+                                    month: "long",
+                                    year: "numeric",
+                                  }),
+                                },
+                                org.settings.kwitansi
+                              )
+                            }
+                            className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer shrink-0"
+                          >
+                            <Download className="w-3.5 h-3.5" />
+                            <span>Kwitansi</span>
+                          </button>
+                        )}
                       </div>
-                      {verified.length > 0 ? (
-                        <button
-                          type="button"
-                          onClick={() =>
-                            downloadKwitansiPng(
-                              {
-                                noKwitansi: `KWT/2026/${org.slug.toUpperCase().slice(0, 6)}/${m.id.toUpperCase()}`,
-                                memberName: m.full_name,
-                                noInduk: m.no_induk || "-",
-                                divisi: m.divisi || "-",
-                                jabatan: m.jabatan || "Anggota",
-                                year: 2026,
-                                paidLabels: verified.map((v) => v.period_label),
-                                totalAmount: totalPaid,
-                                tanggalCetak: new Date().toLocaleDateString("id-ID", {
-                                  day: "2-digit",
-                                  month: "long",
-                                  year: "numeric",
-                                }),
-                              },
-                              org.settings.kwitansi
-                            )
-                          }
-                          className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer shrink-0"
-                        >
-                          <Download className="w-3.5 h-3.5" />
-                          <span>Kwitansi</span>
-                        </button>
-                      ) : (
-                        <span className="px-2.5 py-1 rounded-lg bk-pill text-[10.5px] font-mono-num font-bold text-slate-500 dark:text-slate-300 shrink-0">
-                          Belum Lunas
-                        </span>
-                      )}
+
+                      <div className="flex flex-wrap gap-1">
+                        {periodLabels.slice(0, 6).map((lbl) => {
+                          const rec = orgDues.find(
+                            (d) => d.member_id === m.id && d.period_label === lbl
+                          );
+                          const isLunas = rec?.status === "verified";
+                          const isPartial = rec?.status === "partial";
+                          return (
+                            <span
+                              key={lbl}
+                              className={`px-2 py-0.5 rounded-md text-[10px] font-mono-num font-bold ${
+                                isLunas
+                                  ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300"
+                                  : isPartial
+                                  ? "bg-amber-100 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300"
+                                  : "bk-pill text-slate-500 dark:text-slate-400"
+                              }`}
+                            >
+                              {lbl} {isLunas ? "✓" : isPartial ? "(Cicil)" : ""}
+                            </span>
+                          );
+                        })}
+                      </div>
                     </div>
                   );
                 })}
@@ -473,83 +674,188 @@ export default function PublicPortalPage() {
           </section>
         )}
 
-        {/* TAB 3: KEGIATAN / PROKER */}
-        {tab === "kegiatan" && (
-          <section className="space-y-3">
-            <h1 className="font-display text-base sm:text-lg font-extrabold px-0.5">
-              Daftar Program Kerja & Agenda
-            </h1>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              {orgActivities.map((act) => (
-                <div key={act.id} className="bk-card p-4 space-y-2">
-                  <div className="flex items-start justify-between gap-2">
-                    <h3 className="font-bold text-sm">{act.name}</h3>
-                    <span className="px-2 py-0.5 rounded-md bk-pill text-[10px] font-mono-num font-bold text-orange-700 dark:text-orange-300 shrink-0">
-                      {act.jenis}
-                    </span>
-                  </div>
-                  <div className="text-[11px] text-slate-500 dark:text-slate-400">
-                    {act.divisi} • Estimasi: {act.estimated_date}
-                  </div>
-                  <div className="pt-2 border-t border-orange-200/70 dark:border-slate-800 flex items-center justify-between text-xs">
-                    <span className="text-slate-500 dark:text-slate-400">Estimasi RAB</span>
-                    <span className="font-mono-num font-extrabold text-orange-600 dark:text-orange-400">
-                      {formatRupiah(act.rab_total)}
-                    </span>
-                  </div>
-                </div>
-              ))}
-              {orgActivities.length === 0 && (
-                <div className="bk-card p-6 col-span-full text-center text-xs text-slate-500">
-                  Belum ada kegiatan terdaftar.
-                </div>
-              )}
+        {/* TAB 3: RIWAYAT TRANSAKSI + FILTER + BUKTI */}
+        {tab === "riwayat" && (
+          <section className="space-y-3.5">
+            <div className="bk-card p-4 space-y-3">
+              <h1 className="font-display text-base sm:text-lg font-extrabold">
+                Riwayat Transaksi & Bukti
+              </h1>
+              <div className="flex items-center gap-2 bk-pill rounded-xl px-3 py-2">
+                <Search className="w-4 h-4 text-slate-400 shrink-0" />
+                <input
+                  type="text"
+                  value={txSearch}
+                  onChange={(e) => setTxSearch(e.target.value)}
+                  placeholder="Cari keterangan atau kategori..."
+                  className="bg-transparent text-xs w-full focus:outline-none"
+                />
+              </div>
+              <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+                {[
+                  { id: "all" as const, label: "Semua" },
+                  { id: "income" as const, label: "Pemasukan" },
+                  { id: "expense" as const, label: "Pengeluaran" },
+                  { id: "transfer" as const, label: "Transfer" },
+                ].map((f) => (
+                  <button
+                    key={f.id}
+                    type="button"
+                    onClick={() => setTxFilterType(f.id)}
+                    className={`px-3 py-1.5 rounded-full text-[11px] font-bold whitespace-nowrap cursor-pointer ${
+                      txFilterType === f.id
+                        ? "bk-btn-primary"
+                        : "bk-pill text-slate-600 dark:text-slate-300"
+                    }`}
+                  >
+                    {f.label}
+                  </button>
+                ))}
+                <select
+                  aria-label="Filter Dompet"
+                  value={txFilterWallet}
+                  onChange={(e) => setTxFilterWallet(e.target.value)}
+                  className="px-3 py-1.5 rounded-full text-[11px] font-bold bk-pill focus:outline-none"
+                >
+                  <option value="" className="text-slate-900">Semua Dompet</option>
+                  {orgWallets.map((w) => (
+                    <option key={w.id} value={w.id} className="text-slate-900">
+                      {w.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              {filteredTx.map((tx) => {
+                const isInc = tx.type === "income";
+                const isTrf = tx.type === "transfer";
+                return (
+                  <button
+                    key={tx.id}
+                    type="button"
+                    onClick={() => setDetailTx(tx)}
+                    className="bk-card w-full p-3.5 flex items-center justify-between gap-3 text-left cursor-pointer hover:border-orange-400"
+                  >
+                    <div className="min-w-0">
+                      <div className="text-xs sm:text-sm font-bold truncate">{tx.description}</div>
+                      <div className="text-[10.5px] font-mono-num text-slate-500 dark:text-slate-400 truncate mt-0.5">
+                        {tx.tx_date} • {tx.category} • {walletNameMap.get(tx.account_id) || "Dompet"}
+                      </div>
+                    </div>
+                    <div className="text-right shrink-0">
+                      <div
+                        className={`font-mono-num text-xs sm:text-sm font-extrabold ${
+                          isTrf
+                            ? "text-sky-600 dark:text-sky-400"
+                            : isInc
+                            ? "text-emerald-700 dark:text-emerald-400"
+                            : "text-rose-600 dark:text-rose-400"
+                        }`}
+                      >
+                        {isTrf ? "" : isInc ? "+" : "-"}
+                        {formatRupiah(tx.amount)}
+                      </div>
+                      <span className="text-[9.5px] font-mono-num uppercase text-slate-400">
+                        {tx.status}
+                      </span>
+                    </div>
+                  </button>
+                );
+              })}
             </div>
           </section>
         )}
 
-        {/* TAB 4: LAPORAN */}
+        {/* TAB 4: PROKER & DETAIL RAB */}
+        {tab === "kegiatan" && (
+          <section className="space-y-3">
+            <h1 className="font-display text-base sm:text-lg font-extrabold px-0.5">
+              Daftar Program Kerja & Realisasi RAB
+            </h1>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {orgActivities.map((act) => {
+                const realisasi = act.realisasi_total || 0;
+                const pct = act.rab_total > 0 ? Math.min(100, Math.round((realisasi / act.rab_total) * 100)) : 0;
+                return (
+                  <button
+                    key={act.id}
+                    type="button"
+                    onClick={() => setDetailProker(act)}
+                    className="bk-card p-4 text-left space-y-2.5 hover:border-orange-500 cursor-pointer"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <h3 className="font-bold text-sm">{act.name}</h3>
+                      <span className="px-2 py-0.5 rounded-md bk-pill text-[10px] font-mono-num font-bold text-orange-700 dark:text-orange-300 shrink-0">
+                        {act.jenis}
+                      </span>
+                    </div>
+                    <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                      {act.divisi} • {act.estimated_date}
+                    </div>
+                    <div className="space-y-1">
+                      <div className="flex justify-between text-[11px] font-mono-num">
+                        <span>Terpakai: {formatRupiah(realisasi)}</span>
+                        <span className="font-bold text-orange-600 dark:text-orange-400">
+                          RAB {formatRupiah(act.rab_total)}
+                        </span>
+                      </div>
+                      <div className="w-full h-1.5 rounded-full bg-orange-100 dark:bg-slate-800 overflow-hidden">
+                        <div
+                          className="h-full bg-gradient-to-r from-[#FF7300] to-emerald-500 rounded-full"
+                          style={{ width: `${pct}%` }}
+                        />
+                      </div>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+        )}
+
+        {/* TAB 5: LAPORAN VISUAL + EXPORT */}
         {tab === "laporan" && (
-          <section className="space-y-3.5">
-            <div className="bk-card p-4 sm:p-5 space-y-3">
-              <h1 className="font-display text-base sm:text-lg font-extrabold">
-                Ringkasan Laporan Keuangan
-              </h1>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                <div className="bk-flow-in p-3.5">
-                  <div className="text-[10.5px] font-mono-num uppercase font-bold text-emerald-700 dark:text-emerald-400">
-                    Pemasukan Tercatat
-                  </div>
-                  <div className="font-mono-num text-xl font-black text-emerald-700 dark:text-emerald-300 mt-1">
-                    {formatRupiah(totalIn)}
-                  </div>
-                </div>
-                <div className="bk-flow-out p-3.5">
-                  <div className="text-[10.5px] font-mono-num uppercase font-bold text-rose-700 dark:text-rose-400">
-                    Pengeluaran Tercatat
-                  </div>
-                  <div className="font-mono-num text-xl font-black text-rose-700 dark:text-rose-300 mt-1">
-                    {formatRupiah(totalOut)}
-                  </div>
-                </div>
-                <div className="bk-hero-saldo p-3.5">
-                  <div className="text-[10.5px] font-mono-num uppercase font-bold bk-hero-saldo-title">
-                    Saldo Akhir Gabungan
-                  </div>
-                  <div className="font-mono-num text-xl font-black bk-hero-saldo-amount mt-1">
-                    {formatRupiah(totalBalance)}
-                  </div>
-                </div>
+          <section className="space-y-4">
+            <div className="bk-card p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h1 className="font-display text-base sm:text-lg font-extrabold">
+                  Laporan Keuangan {org.name}
+                </h1>
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  Unduh rekap CSV/Excel atau cetak laporan kapan saja.
+                </p>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={exportCsvReport}
+                  className="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  <FileSpreadsheet className="w-3.5 h-3.5" />
+                  <span>Export Excel (CSV)</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => window.print()}
+                  className="px-3 py-2 rounded-xl bk-pill text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Printer className="w-3.5 h-3.5" />
+                  <span>Cetak</span>
+                </button>
               </div>
             </div>
+
+            <CashflowChart transactions={orgTransactions} title="Tren Pemasukan vs Pengeluaran" />
           </section>
         )}
       </main>
 
-      {/* Mobile Bottom Navigation Dock (1:1 Gaya Bendahara2026) */}
+      {/* Mobile Bottom Navigation Dock */}
       <nav
         aria-label="Navigasi Bawah User"
-        className="md:hidden fixed bottom-0 left-0 right-0 z-50 h-[68px] bg-white/98 dark:bg-[#080C14]/98 border-t border-orange-200 dark:border-slate-800 px-3 flex items-center justify-around shadow-[0_-4px_20px_rgba(234,88,12,0.08)]"
+        className="md:hidden fixed bottom-0 left-0 right-0 z-40 h-[68px] bg-white/98 dark:bg-[#080C14]/98 border-t border-orange-200 dark:border-slate-800 px-2 flex items-center justify-around shadow-[0_-4px_20px_rgba(234,88,12,0.08)]"
       >
         {navItems.map((item) => {
           const Icon = item.icon;
@@ -559,7 +865,7 @@ export default function PublicPortalPage() {
               key={item.id}
               type="button"
               onClick={() => setTab(item.id)}
-              className={`flex-1 max-w-[96px] flex flex-col items-center justify-center gap-0.5 cursor-pointer transition-transform active:scale-95 ${
+              className={`flex-1 max-w-[82px] flex flex-col items-center justify-center gap-0.5 cursor-pointer transition-transform active:scale-95 ${
                 active
                   ? "text-orange-600 dark:text-orange-400"
                   : "text-slate-500 dark:text-slate-400"
@@ -574,7 +880,7 @@ export default function PublicPortalPage() {
               >
                 <Icon className="w-4 h-4" />
               </span>
-              <span className={`text-[10.5px] leading-tight ${active ? "font-extrabold" : "font-semibold"}`}>
+              <span className={`text-[10px] leading-tight ${active ? "font-extrabold" : "font-semibold"}`}>
                 {item.label}
               </span>
             </button>
@@ -582,7 +888,15 @@ export default function PublicPortalPage() {
         })}
       </nav>
 
-      {/* MODAL LOGIN CEPAT ADMIN (DEMO) */}
+      {/* Guided Tour Spotlight Khusus Mode Demo */}
+      <DemoGuidedTour
+        storageKey="bk_demo_tour_portal_v1"
+        steps={PORTAL_TOUR_STEPS}
+        forceOpen={replayTour}
+        onClose={() => setReplayTour(false)}
+      />
+
+      {/* MODAL LOGIN CEPAT ADMIN */}
       {showAdminModal && (
         <div
           onClick={(e) => e.target === e.currentTarget && setShowAdminModal(false)}
@@ -593,7 +907,7 @@ export default function PublicPortalPage() {
               <div>
                 <h2 className="font-display text-base font-extrabold">Login Cepat Admin (Demo)</h2>
                 <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                  Pilih peran untuk langsung mencoba panel admin {org.name}.
+                  Pilih peran untuk mencoba panel admin {org.name}.
                 </p>
               </div>
               <button
@@ -609,38 +923,29 @@ export default function PublicPortalPage() {
               <button
                 type="button"
                 onClick={() => quickLoginAs("owner")}
-                className="bk-btn-primary w-full py-3 px-4 rounded-xl text-xs flex items-center justify-between cursor-pointer"
+                className="bk-btn-primary w-full py-3 px-4 rounded-xl text-xs flex items-center gap-2 cursor-pointer"
               >
-                <span className="flex items-center gap-2">
-                  <Wallet className="w-4 h-4" />
-                  <span>Masuk Admin Bendahara (Full Akses)</span>
-                </span>
+                <Wallet className="w-4 h-4" />
+                <span>Masuk Admin Bendahara (Full Akses)</span>
               </button>
-
               {org.settings.modules.absensi && (
                 <button
                   type="button"
                   onClick={() => quickLoginAs("internal")}
-                  className="w-full py-3 px-4 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold text-xs flex items-center justify-between cursor-pointer"
+                  className="w-full py-3 px-4 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold text-xs flex items-center gap-2 cursor-pointer"
                 >
-                  <span className="flex items-center gap-2">
-                    <UserCheck className="w-4 h-4" />
-                    <span>Masuk Admin Kaderisasi (Non-Keuangan)</span>
-                  </span>
+                  <UserCheck className="w-4 h-4" />
+                  <span>Masuk Admin Kaderisasi (Non-Keuangan)</span>
                 </button>
               )}
-
               <button
                 type="button"
                 onClick={() => quickLoginAs("super_admin")}
-                className="w-full py-3 px-4 rounded-xl bg-slate-900 dark:bg-slate-800 text-white font-bold text-xs flex items-center justify-between cursor-pointer"
+                className="w-full py-3 px-4 rounded-xl bg-slate-900 dark:bg-slate-800 text-white font-bold text-xs flex items-center gap-2 cursor-pointer"
               >
-                <span className="flex items-center gap-2">
-                  <ShieldCheck className="w-4 h-4 text-orange-400" />
-                  <span>Masuk Super Admin (Kelola Semua Mitra)</span>
-                </span>
+                <ShieldCheck className="w-4 h-4 text-orange-400" />
+                <span>Masuk Super Admin (Kelola Semua Mitra)</span>
               </button>
-
               <Link
                 href="/demo"
                 className="w-full py-2.5 px-4 rounded-xl bk-pill text-xs font-bold text-center block text-orange-700 dark:text-orange-300"
@@ -652,35 +957,203 @@ export default function PublicPortalPage() {
         </div>
       )}
 
-      {/* MODAL INFO REKENING / DOMPET TRANSFER */}
-      {showPayInfoModal && (
+      {/* WIZARD BAYAR KAS MANDIRI + UPLOAD BUKTI */}
+      {showPayWizard && (
         <div
-          onClick={(e) => e.target === e.currentTarget && setShowPayInfoModal(false)}
-          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-4"
+          onClick={(e) => e.target === e.currentTarget && setShowPayWizard(false)}
+          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto"
         >
-          <div className="bk-card w-full max-w-md p-5 space-y-3.5">
+          <div className="bk-card w-full max-w-md p-5 space-y-4 my-auto">
             <div className="flex items-center justify-between">
-              <h2 className="font-display text-base font-extrabold">
-                Rekening & Dompet Resmi {org.name}
-              </h2>
+              <h2 className="font-display text-base font-extrabold">Bayar Kas Mandiri</h2>
               <button
                 type="button"
-                onClick={() => setShowPayInfoModal(false)}
+                onClick={() => setShowPayWizard(false)}
                 className="w-8 h-8 rounded-full bk-pill flex items-center justify-center cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <div className="space-y-2">
-              {orgWallets.map((w) => (
-                <div key={w.id} className={`${WALLET_CARD_CLASS[w.type]} p-3.5 space-y-0.5`}>
-                  <div className="text-xs font-extrabold">{w.name}</div>
-                  <div className="text-xs font-mono-num font-bold">{w.account_number}</div>
-                  <div className="text-[11px] text-slate-600 dark:text-slate-300">
-                    a.n. {w.account_holder} ({WALLET_TYPE_LABELS[w.type]})
+
+            {wizSuccess ? (
+              <div className="py-4 text-center space-y-3">
+                <CheckCircle2 className="w-10 h-10 text-emerald-500 mx-auto" />
+                <div className="font-display text-base font-extrabold">
+                  Pengajuan Kas Terkirim!
+                </div>
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  Berstatus <strong>Menunggu Verifikasi Bendahara</strong>. Coba klik{" "}
+                  <strong>Login Admin</strong> untuk melihat & memverifikasi pengajuan ini!
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setShowPayWizard(false)}
+                  className="bk-btn-primary px-5 py-2.5 rounded-xl text-xs cursor-pointer"
+                >
+                  Tutup
+                </button>
+              </div>
+            ) : (
+              <form onSubmit={handleSubmitWizard} className="space-y-3">
+                <div>
+                  <label className="block text-[10.5px] font-bold uppercase text-slate-500 mb-1">
+                    1. Pilih Nama Anggota
+                  </label>
+                  <select
+                    value={wizMemberId}
+                    onChange={(e) => setWizMemberId(e.target.value)}
+                    className="w-full rounded-xl px-3 py-2 text-xs font-bold bk-pill"
+                  >
+                    {orgMembers.map((m) => (
+                      <option key={m.id} value={m.id} className="text-slate-900">
+                        {m.full_name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-[10.5px] font-bold uppercase text-slate-500 mb-1">
+                    2. Pilih Periode Kas ({wizPeriods.length} dipilih ={" "}
+                    {formatRupiah(wizPeriods.length * (org.settings.dues_amount || 10000))})
+                  </label>
+                  <div className="grid grid-cols-4 gap-1.5">
+                    {periodLabels.slice(0, 8).map((lbl) => {
+                      const active = wizPeriods.includes(lbl);
+                      return (
+                        <button
+                          key={lbl}
+                          type="button"
+                          onClick={() =>
+                            setWizPeriods((prev) =>
+                              prev.includes(lbl) ? prev.filter((x) => x !== lbl) : [...prev, lbl]
+                            )
+                          }
+                          className={`py-1.5 rounded-lg text-[11px] font-mono-num font-bold cursor-pointer ${
+                            active ? "bk-btn-primary" : "bk-pill text-slate-600 dark:text-slate-300"
+                          }`}
+                        >
+                          {lbl}
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
-              ))}
+
+                <div>
+                  <label className="block text-[10.5px] font-bold uppercase text-slate-500 mb-1">
+                    3. Transfer ke Rekening / Dompet
+                  </label>
+                  <select
+                    value={wizWalletId}
+                    onChange={(e) => setWizWalletId(e.target.value)}
+                    className="w-full rounded-xl px-3 py-2 text-xs font-bold bk-pill"
+                  >
+                    {orgWallets.map((w) => (
+                      <option key={w.id} value={w.id} className="text-slate-900">
+                        {w.name} ({w.account_number})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-[10.5px] font-bold uppercase text-slate-500 mb-1">
+                    4. Bukti Transfer (Opsional di Demo)
+                  </label>
+                  <label className="w-full py-2.5 px-3 rounded-xl bk-pill border-dashed flex items-center justify-center gap-2 text-xs font-bold cursor-pointer">
+                    <Upload className="w-4 h-4 text-orange-600" />
+                    <span>{wizProofUrl ? "Bukti Terlampir ✓" : "Upload Screenshot Bukti"}</span>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={handleWizardProof}
+                      className="hidden"
+                    />
+                  </label>
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={wizPeriods.length === 0}
+                  className="bk-btn-primary w-full py-2.5 rounded-xl text-xs cursor-pointer disabled:opacity-40"
+                >
+                  Kirim Pengajuan Pembayaran
+                </button>
+              </form>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* MODAL DETAIL BUKTI TRANSAKSI */}
+      {detailTx && (
+        <div
+          onClick={(e) => e.target === e.currentTarget && setDetailTx(null)}
+          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-4"
+        >
+          <div className="bk-card w-full max-w-sm p-5 space-y-3 text-xs">
+            <div className="flex items-center justify-between">
+              <h2 className="font-display text-base font-extrabold">Detail Transaksi</h2>
+              <button
+                type="button"
+                onClick={() => setDetailTx(null)}
+                className="w-8 h-8 rounded-full bk-pill flex items-center justify-center cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="space-y-1.5">
+              <div className="flex justify-between"><span className="text-slate-500">Tanggal</span><span className="font-mono-num font-bold">{detailTx.tx_date}</span></div>
+              <div className="flex justify-between"><span className="text-slate-500">Kategori</span><span className="font-bold">{detailTx.category}</span></div>
+              <div className="flex justify-between"><span className="text-slate-500">Dompet</span><span className="font-bold">{walletNameMap.get(detailTx.account_id) || "-"}</span></div>
+              <div className="flex justify-between"><span className="text-slate-500">Nominal</span><span className="font-mono-num font-extrabold text-orange-600">{formatRupiah(detailTx.amount)}</span></div>
+              <div className="flex justify-between"><span className="text-slate-500">Status</span><span className="font-mono-num font-bold uppercase">{detailTx.status}</span></div>
+              <div className="pt-2 border-t border-orange-200/70 dark:border-slate-800">
+                <span className="text-slate-500 block mb-0.5">Keterangan</span>
+                <p className="font-semibold">{detailTx.description}</p>
+              </div>
+              {detailTx.proof_url && (
+                <img
+                  src={detailTx.proof_url}
+                  alt="Bukti Transaksi"
+                  className="w-full max-h-48 object-contain rounded-xl border border-slate-200 dark:border-slate-700 mt-2"
+                />
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL DETAIL PROKER & BREAKDOWN RAB */}
+      {detailProker && (
+        <div
+          onClick={(e) => e.target === e.currentTarget && setDetailProker(null)}
+          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-4"
+        >
+          <div className="bk-card w-full max-w-sm p-5 space-y-3 text-xs">
+            <div className="flex items-center justify-between">
+              <h2 className="font-display text-base font-extrabold">{detailProker.name}</h2>
+              <button
+                type="button"
+                onClick={() => setDetailProker(null)}
+                className="w-8 h-8 rounded-full bk-pill flex items-center justify-center cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="text-slate-500 dark:text-slate-400">
+              {detailProker.jenis} • {detailProker.divisi} • {detailProker.estimated_date}
+            </div>
+            <div className="p-3 rounded-xl bk-pill space-y-1.5 font-mono-num">
+              <div className="flex justify-between"><span>Belanja Bahan</span><strong>{formatRupiah(detailProker.belanja_bahan || 0)}</strong></div>
+              <div className="flex justify-between"><span>Belanja Sewa</span><strong>{formatRupiah(detailProker.belanja_sewa || 0)}</strong></div>
+              <div className="flex justify-between"><span>Belanja Jasa</span><strong>{formatRupiah(detailProker.belanja_jasa || 0)}</strong></div>
+              <div className="flex justify-between"><span>Belanja Lainnya</span><strong>{formatRupiah(detailProker.belanja_lainnya || 0)}</strong></div>
+              <div className="pt-1.5 border-t border-orange-200 dark:border-slate-700 flex justify-between text-orange-600 dark:text-orange-400 font-extrabold">
+                <span>Total RAB</span>
+                <span>{formatRupiah(detailProker.rab_total)}</span>
+              </div>
             </div>
           </div>
         </div>

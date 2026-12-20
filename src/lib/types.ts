@@ -62,9 +62,13 @@ export interface TransactionRecord {
   target_account_id?: string;
   type: "income" | "expense" | "transfer";
   amount: number;
+  paid_amount?: number;
   category: string;
   description: string;
   status: "verified" | "pending" | "partial" | "rejected";
+  proof_url?: string;
+  member_id?: string;
+  period_labels?: string[];
   tx_date: string;
 }
 
@@ -119,6 +123,11 @@ export interface ActivityRecord {
   estimated_date: string;
   target_peserta: "Semua" | "Ikhwan" | "Akhwat";
   rab_total: number;
+  belanja_bahan?: number;
+  belanja_sewa?: number;
+  belanja_jasa?: number;
+  belanja_lainnya?: number;
+  realisasi_total?: number;
   status: "Running" | "Selesai";
 }
 
