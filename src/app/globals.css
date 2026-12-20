@@ -1,0 +1,66 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --bg-main: #FAF7F2;
+  --bg-card: #FFFFFF;
+  --bg-pill: #FFF7ED;
+  --border-card: #FED7AA;
+  --text-primary: #0F172A;
+  --text-muted: #64748B;
+  --brand: #FF7300;
+  --brand-dark: #EA580C;
+}
+
+.dark {
+  --bg-main: #080C14;
+  --bg-card: #0F1623;
+  --bg-pill: #162032;
+  --border-card: #1E293B;
+  --text-primary: #F8FAFC;
+  --text-muted: #94A3B8;
+}
+
+html, body {
+  background-color: var(--bg-main);
+  color: var(--text-primary);
+  font-family: var(--font-jakarta), 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  min-height: 100vh;
+}
+
+h1, h2, h3, .font-display {
+  font-family: var(--font-bricolage), 'Bricolage Grotesque', sans-serif;
+  letter-spacing: -0.02em;
+}
+
+.font-mono-num {
+  font-family: var(--font-jetbrains), 'JetBrains Mono', ui-monospace, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.bk-card {
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-card);
+  border-radius: 1rem;
+}
+
+.bk-pill {
+  background-color: var(--bg-pill);
+  border: 1px solid var(--border-card);
+}
+
+.bk-btn-primary {
+  background: linear-gradient(135deg, #FF7300 0%, #EA580C 100%);
+  color: #FFFFFF;
+  font-weight: 700;
+  transition: transform 0.15s ease, opacity 0.15s ease;
+}
+
+.bk-btn-primary:hover {
+  opacity: 0.94;
+}
+
+.bk-btn-primary:active {
+  transform: scale(0.98);
+}
