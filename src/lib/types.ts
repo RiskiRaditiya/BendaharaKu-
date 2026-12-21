@@ -114,6 +114,14 @@ export interface DuesPaymentRecord {
   paid_at: string;
 }
 
+export interface ActivityPurchaseItem {
+  nama_barang: string;
+  kategori: string;
+  qty: string;
+  nominal: number;
+  tanggal: string;
+}
+
 export interface ActivityRecord {
   id: string;
   organization_id: string;
@@ -128,6 +136,7 @@ export interface ActivityRecord {
   belanja_jasa?: number;
   belanja_lainnya?: number;
   realisasi_total?: number;
+  items?: ActivityPurchaseItem[];
   status: "Running" | "Selesai";
 }
 

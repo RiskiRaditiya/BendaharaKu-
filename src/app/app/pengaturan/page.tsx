@@ -158,7 +158,7 @@ export default function PengaturanPage() {
           <h2 className="font-display text-base font-extrabold">3. Modul Aktif</h2>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
             {[
-              { key: "proker" as const, label: "Modul Proker & RAB" },
+              { key: "proker" as const, label: "Modul Kegiatan & Anggaran" },
               { key: "absensi" as const, label: "Modul Absensi & Kaderisasi" },
               { key: "public_portal" as const, label: "Portal Transparansi Anggota" },
             ].map((m) => (

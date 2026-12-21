@@ -245,7 +245,7 @@ export default function PublicPortalPage() {
     { id: "kas", label: "Bayar Kas", icon: Coins },
     { id: "riwayat", label: "Riwayat", icon: Receipt },
     ...(org.settings.modules.proker
-      ? [{ id: "kegiatan" as const, label: "Proker", icon: Briefcase }]
+      ? [{ id: "kegiatan" as const, label: "Kegiatan", icon: Briefcase }]
       : []),
     { id: "laporan", label: "Laporan", icon: BarChart3 },
   ];
@@ -380,7 +380,7 @@ export default function PublicPortalPage() {
                 { id: "kas" as const, label: "Bayar Kas", icon: Coins },
                 { id: "riwayat" as const, label: "Riwayat", icon: Receipt },
                 ...(org.settings.modules.proker
-                  ? [{ id: "kegiatan" as const, label: "Proker", icon: Briefcase }]
+                  ? [{ id: "kegiatan" as const, label: "Kegiatan", icon: Briefcase }]
                   : []),
                 { id: "laporan" as const, label: "Laporan", icon: BarChart3 },
               ].map((act) => {
@@ -559,6 +559,11 @@ export default function PublicPortalPage() {
                   const verified = orgDues.filter(
                     (d) => d.member_id === m.id && d.status === "verified"
                   );
+                  const pendingSet = new Set(
+                    orgTransactions
+                      .filter((t) => t.status === "pending" && t.member_id === m.id)
+                      .flatMap((t) => t.period_labels || [])
+                  );
                   const totalPaid = verified.reduce((s, d) => s + d.paid_amount, 0);
                   return (
                     <div key={m.id} className="bk-card p-3.5 space-y-2.5">
@@ -567,6 +572,7 @@ export default function PublicPortalPage() {
                           <div className="text-xs sm:text-sm font-bold truncate">{m.full_name}</div>
                           <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
                             {m.divisi || "Anggota"} • {verified.length}/{periodLabels.length} Lunas
+                            {pendingSet.size > 0 ? ` • ${pendingSet.size} Pending` : ""}
                           </div>
                         </div>
                         {verified.length > 0 && (
@@ -600,25 +606,28 @@ export default function PublicPortalPage() {
                         )}
                       </div>
 
-                      <div className="flex flex-wrap gap-1">
-                        {periodLabels.slice(0, 6).map((lbl) => {
+                      <div className="grid grid-cols-4 sm:grid-cols-6 gap-1.5">
+                        {periodLabels.map((lbl) => {
                           const rec = orgDues.find(
                             (d) => d.member_id === m.id && d.period_label === lbl
                           );
                           const isLunas = rec?.status === "verified";
                           const isPartial = rec?.status === "partial";
+                          const isPending = !isLunas && pendingSet.has(lbl);
                           return (
                             <span
                               key={lbl}
-                              className={`px-2 py-0.5 rounded-md text-[10px] font-mono-num font-bold ${
+                              className={`px-2 py-1 rounded-md text-center text-[10px] font-mono-num font-bold ${
                                 isLunas
                                   ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300"
+                                  : isPending
+                                  ? "bg-amber-100 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300"
                                   : isPartial
                                   ? "bg-amber-100 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300"
                                   : "bk-pill text-slate-500 dark:text-slate-400"
                               }`}
                             >
-                              {lbl} {isLunas ? "✓" : isPartial ? "(Cicil)" : ""}
+                              {lbl} {isLunas ? "✓" : isPending ? "Pending" : isPartial ? "Cicil" : ""}
                             </span>
                           );
                         })}
@@ -729,7 +738,7 @@ export default function PublicPortalPage() {
         {tab === "kegiatan" && (
           <section className="space-y-3">
             <h1 className="font-display text-base sm:text-lg font-extrabold px-0.5">
-              Daftar Program Kerja & Realisasi RAB
+              Daftar Kegiatan & Rincian Belanja
             </h1>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               {orgActivities.map((act) => {
@@ -958,7 +967,10 @@ export default function PublicPortalPage() {
                   </label>
                   <select
                     value={wizMemberId}
-                    onChange={(e) => setWizMemberId(e.target.value)}
+                    onChange={(e) => {
+                      setWizMemberId(e.target.value);
+                      setWizPeriods([]);
+                    }}
                     className="w-full rounded-xl px-3 py-2 text-xs font-bold bk-pill"
                   >
                     {orgMembers.map((m) => (
@@ -969,33 +981,63 @@ export default function PublicPortalPage() {
                   </select>
                 </div>
 
-                <div>
-                  <label className="block text-[10.5px] font-bold uppercase text-slate-500 mb-1">
-                    2. Pilih Periode Kas ({wizPeriods.length} dipilih ={" "}
-                    {formatRupiah(wizPeriods.length * (org.settings.dues_amount || 10000))})
-                  </label>
-                  <div className="grid grid-cols-4 gap-1.5">
-                    {periodLabels.slice(0, 8).map((lbl) => {
-                      const active = wizPeriods.includes(lbl);
-                      return (
-                        <button
-                          key={lbl}
-                          type="button"
-                          onClick={() =>
-                            setWizPeriods((prev) =>
-                              prev.includes(lbl) ? prev.filter((x) => x !== lbl) : [...prev, lbl]
-                            )
-                          }
-                          className={`py-1.5 rounded-lg text-[11px] font-mono-num font-bold cursor-pointer ${
-                            active ? "bk-btn-primary" : "bk-pill text-slate-600 dark:text-slate-300"
-                          }`}
-                        >
-                          {lbl}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
+                {(() => {
+                  const memberPaidSet = new Set(
+                    orgDues
+                      .filter((d) => d.member_id === wizMemberId && d.status === "verified")
+                      .map((d) => d.period_label)
+                  );
+                  const memberPendingSet = new Set(
+                    orgTransactions
+                      .filter((t) => t.status === "pending" && t.member_id === wizMemberId)
+                      .flatMap((t) => t.period_labels || [])
+                  );
+                  const paidList = Array.from(memberPaidSet);
+                  return (
+                    <div>
+                      <label className="block text-[10.5px] font-bold uppercase text-slate-500 mb-1">
+                        2. Pilih Periode Kas ({wizPeriods.length} dipilih ={" "}
+                        {formatRupiah(wizPeriods.length * (org.settings.dues_amount || 10000))})
+                      </label>
+                      <p className="text-[11px] text-slate-500 dark:text-slate-400 mb-2">
+                        Sudah Lunas:{" "}
+                        <strong className="text-emerald-700 dark:text-emerald-400">
+                          {paidList.length > 0 ? paidList.join(", ") : "Belum ada"}
+                        </strong>
+                      </p>
+                      <div className="grid grid-cols-4 gap-1.5">
+                        {periodLabels.map((lbl) => {
+                          const isPaid = memberPaidSet.has(lbl);
+                          const isPending = !isPaid && memberPendingSet.has(lbl);
+                          const active = wizPeriods.includes(lbl);
+                          return (
+                            <button
+                              key={lbl}
+                              type="button"
+                              disabled={isPaid || isPending}
+                              onClick={() =>
+                                setWizPeriods((prev) =>
+                                  prev.includes(lbl) ? prev.filter((x) => x !== lbl) : [...prev, lbl]
+                                )
+                              }
+                              className={`py-1.5 px-1 rounded-lg text-[10.5px] font-mono-num font-bold transition-all ${
+                                isPaid
+                                  ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300 cursor-not-allowed opacity-85"
+                                  : isPending
+                                  ? "bg-amber-100 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300 cursor-not-allowed opacity-85"
+                                  : active
+                                  ? "bk-btn-primary cursor-pointer"
+                                  : "bk-pill text-slate-600 dark:text-slate-300 cursor-pointer hover:border-emerald-500"
+                              }`}
+                            >
+                              {lbl} {isPaid ? "✓" : isPending ? "..." : ""}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  );
+                })()}
 
                 <div>
                   <label className="block text-[10.5px] font-bold uppercase text-slate-500 mb-1">
@@ -1082,32 +1124,75 @@ export default function PublicPortalPage() {
         </div>
       )}
 
-      {/* MODAL DETAIL PROKER & BREAKDOWN RAB */}
+      {/* MODAL DETAIL KEGIATAN, RINCIAN BELANJA & BREAKDOWN RAB */}
       {detailProker && (
         <div
           onClick={(e) => e.target === e.currentTarget && setDetailProker(null)}
-          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto"
         >
-          <div className="bk-card w-full max-w-sm p-5 space-y-3 text-xs">
-            <div className="flex items-center justify-between">
-              <h2 className="font-display text-base font-extrabold">{detailProker.name}</h2>
+          <div className="bk-card w-full max-w-md max-h-[88vh] overflow-y-auto p-5 space-y-3.5 text-xs my-auto">
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0">
+                <h2 className="font-display text-base font-extrabold leading-snug">
+                  {detailProker.name}
+                </h2>
+                <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                  {detailProker.jenis} • {detailProker.divisi} • {detailProker.estimated_date}
+                </div>
+              </div>
               <button
                 type="button"
                 onClick={() => setDetailProker(null)}
-                className="w-8 h-8 rounded-full bk-pill flex items-center justify-center cursor-pointer"
+                className="w-8 h-8 rounded-full bk-pill flex items-center justify-center cursor-pointer shrink-0"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <div className="text-slate-500 dark:text-slate-400">
-              {detailProker.jenis} • {detailProker.divisi} • {detailProker.estimated_date}
+
+            {/* Rincian Belanja (Beli Apa Saja) */}
+            <div className="space-y-2">
+              <div className="text-[10.5px] font-mono-num uppercase font-bold text-emerald-700 dark:text-emerald-400">
+                Rincian Belanja / Pengeluaran ({detailProker.items?.length || 0} item)
+              </div>
+              {detailProker.items && detailProker.items.length > 0 ? (
+                <div className="rounded-xl bk-pill divide-y divide-slate-200 dark:divide-slate-700/80 overflow-hidden">
+                  {detailProker.items.map((item, i) => (
+                    <div key={i} className="px-3 py-2.5 flex items-start justify-between gap-2.5">
+                      <div className="min-w-0">
+                        <div className="font-bold text-slate-800 dark:text-slate-100">
+                          {item.nama_barang}
+                        </div>
+                        <div className="text-[10.5px] text-slate-500 dark:text-slate-400 font-mono-num mt-0.5">
+                          {item.qty} • {item.kategori} • {item.tanggal}
+                        </div>
+                      </div>
+                      <div className="font-mono-num font-extrabold text-rose-600 dark:text-rose-400 shrink-0">
+                        {formatRupiah(item.nominal)}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="p-3 rounded-xl bk-pill text-center text-slate-500 dark:text-slate-400">
+                  Belum ada rincian pembelian barang untuk kegiatan ini.
+                </div>
+              )}
             </div>
+
+            {/* Ringkasan RAB vs Realisasi */}
             <div className="p-3 rounded-xl bk-pill space-y-1.5 font-mono-num">
+              <div className="text-[10px] uppercase font-bold text-slate-500 dark:text-slate-400 mb-1">
+                Ringkasan Anggaran (RAB)
+              </div>
               <div className="flex justify-between"><span>Belanja Bahan</span><strong>{formatRupiah(detailProker.belanja_bahan || 0)}</strong></div>
               <div className="flex justify-between"><span>Belanja Sewa</span><strong>{formatRupiah(detailProker.belanja_sewa || 0)}</strong></div>
               <div className="flex justify-between"><span>Belanja Jasa</span><strong>{formatRupiah(detailProker.belanja_jasa || 0)}</strong></div>
               <div className="flex justify-between"><span>Belanja Lainnya</span><strong>{formatRupiah(detailProker.belanja_lainnya || 0)}</strong></div>
-              <div className="pt-1.5 border-t border-orange-200 dark:border-slate-700 flex justify-between text-orange-600 dark:text-orange-400 font-extrabold">
+              <div className="pt-1.5 border-t border-slate-200 dark:border-slate-700 flex justify-between font-extrabold">
+                <span>Total Terpakai</span>
+                <span className="text-rose-600 dark:text-rose-400">{formatRupiah(detailProker.realisasi_total || 0)}</span>
+              </div>
+              <div className="flex justify-between text-emerald-700 dark:text-emerald-400 font-extrabold">
                 <span>Total RAB</span>
                 <span>{formatRupiah(detailProker.rab_total)}</span>
               </div>

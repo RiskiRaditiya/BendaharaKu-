@@ -17,7 +17,7 @@ import type {
 } from "./types";
 import { ORG_PRESETS } from "./presets";
 
-const STORAGE_KEY = "bendaharaku_state_v4";
+const STORAGE_KEY = "bendaharaku_state_v5";
 
 interface AppState {
   user: SessionUser | null;
@@ -564,6 +564,12 @@ const INITIAL_STATE: AppState = {
       belanja_jasa: 250000,
       belanja_lainnya: 150000,
       realisasi_total: 1080000,
+      items: [
+        { nama_barang: "Nasi kotak & snack peserta", kategori: "Konsumsi", qty: "45 pax", nominal: 450000, tanggal: "2026-02-14" },
+        { nama_barang: "Sewa proyektor & sound system", kategori: "Sewa Alat", qty: "1 paket", nominal: 350000, tanggal: "2026-02-15" },
+        { nama_barang: "Cetak banner 3x1m & modul raker", kategori: "Percetakan", qty: "1 paket", nominal: 180000, tanggal: "2026-02-13" },
+        { nama_barang: "Air mineral galon & gelas", kategori: "Lainnya", qty: "4 dus", nominal: 100000, tanggal: "2026-02-15" },
+      ],
       status: "Selesai",
     },
     {
@@ -580,6 +586,10 @@ const INITIAL_STATE: AppState = {
       belanja_jasa: 150000,
       belanja_lainnya: 50000,
       realisasi_total: 220000,
+      items: [
+        { nama_barang: "Snack kotak jamaah & pemateri", kategori: "Konsumsi", qty: "30 pax", nominal: 120000, tanggal: "2026-03-19" },
+        { nama_barang: "Transport / mukafaah pemateri", kategori: "Jasa", qty: "1 orang", nominal: 100000, tanggal: "2026-03-20" },
+      ],
       status: "Running",
     },
     {
@@ -596,6 +606,11 @@ const INITIAL_STATE: AppState = {
       belanja_jasa: 200000,
       belanja_lainnya: 50000,
       realisasi_total: 650000,
+      items: [
+        { nama_barang: "Cairan insektisida fogging & solar", kategori: "Bahan", qty: "2 paket", nominal: 350000, tanggal: "2026-04-04" },
+        { nama_barang: "Sewa mesin fogging + operator", kategori: "Sewa", qty: "1 hari", nominal: 150000, tanggal: "2026-04-05" },
+        { nama_barang: "Gorengan, kopi & air mineral warga", kategori: "Konsumsi", qty: "1 paket", nominal: 150000, tanggal: "2026-04-05" },
+      ],
       status: "Running",
     },
     {
@@ -612,6 +627,11 @@ const INITIAL_STATE: AppState = {
       belanja_jasa: 4000000,
       belanja_lainnya: 500000,
       realisasi_total: 8200000,
+      items: [
+        { nama_barang: "Keramik anti-slip & semen 25 sak", kategori: "Material", qty: "1 lot", nominal: 4700000, tanggal: "2026-05-02" },
+        { nama_barang: "Kran air kuningan & pipa PVC", kategori: "Material", qty: "12 set", nominal: 1100000, tanggal: "2026-05-03" },
+        { nama_barang: "Upah tukang bangunan (4 hari)", kategori: "Jasa Tukang", qty: "2 orang", nominal: 2400000, tanggal: "2026-05-06" },
+      ],
       status: "Running",
     },
   ],
