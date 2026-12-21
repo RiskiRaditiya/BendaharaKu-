@@ -25,6 +25,8 @@ import {
   WALLET_CARD_CLASS,
   WALLET_TYPE_LABELS,
 } from "@/lib/presets";
+import { RupiahInput } from "@/components/RupiahInput";
+import { TransitionOverlay } from "@/components/TransitionOverlay";
 import { useAppStore } from "@/lib/store";
 import type { DuesCycle, OrgType, WalletType } from "@/lib/types";
 
@@ -55,6 +57,7 @@ function DemoPickerInner() {
 
   const [selectedId, setSelectedId] = useState<OrgType>(validInitial);
   const [walletCount, setWalletCount] = useState<number>(4);
+  const [enteringMsg, setEnteringMsg] = useState("");
 
   // Custom template editable fields (pre-filled with examples so user doesn't have to type from scratch)
   const [customOrgName, setCustomOrgName] = useState("Karang Taruna Tunas Bangsa");
@@ -73,36 +76,39 @@ function DemoPickerInner() {
       : activePreset.suggestedWallets.slice(0, effectiveWalletCount);
 
   const handleStartDemo = () => {
-    if (selectedId === "custom") {
-      const created = createOrganization({
-        name: customOrgName.trim() || "Organisasi Custom Demo",
-        slug: "custom-demo-" + Date.now().toString().slice(-4),
-        org_type: "custom",
-        settings: {
-          dues_cycle: customDuesCycle,
-          dues_amount: customDuesCycle === "none" ? 0 : Number(customDuesAmount) || 0,
-          modules: { proker: true, absensi: false, public_portal: true },
-          member_fields: activePreset.memberFields,
-          kwitansi: {
-            org_name: (customOrgName.trim() || "ORGANISASI CUSTOM").toUpperCase(),
-            org_subtitle: "Biro Bendahara Umum",
-            kota: "Jakarta",
-            jabatan_ttd: "Bendahara Umum",
-            nama_ttd: "Bendahara Demo",
-            nim_ttd: "",
-            use_stempel: true,
-            stempel_url: "",
-            ttd_url: "",
+    setEnteringMsg(`Menyiapkan Demo ${activePreset.shortLabel}...`);
+    setTimeout(() => {
+      if (selectedId === "custom") {
+        const created = createOrganization({
+          name: customOrgName.trim() || "Organisasi Custom Demo",
+          slug: "custom-demo-" + Date.now().toString().slice(-4),
+          org_type: "custom",
+          settings: {
+            dues_cycle: customDuesCycle,
+            dues_amount: customDuesCycle === "none" ? 0 : Number(customDuesAmount) || 0,
+            modules: { proker: true, absensi: false, public_portal: true },
+            member_fields: activePreset.memberFields,
+            kwitansi: {
+              org_name: (customOrgName.trim() || "ORGANISASI CUSTOM").toUpperCase(),
+              org_subtitle: "Biro Bendahara Umum",
+              kota: "Jakarta",
+              jabatan_ttd: "Bendahara Umum",
+              nama_ttd: "Bendahara Demo",
+              nim_ttd: "",
+              use_stempel: true,
+              stempel_url: "",
+              ttd_url: "",
+            },
           },
-        },
-        initialWallets: customWallets,
-      });
-      router.push(`/o/${created.slug}`);
-      return;
-    }
+          initialWallets: customWallets,
+        });
+        router.push(`/o/${created.slug}`);
+        return;
+      }
 
-    const slug = launchPresetDemo(selectedId, effectiveWalletCount);
-    router.push(`/o/${slug}`);
+      const slug = launchPresetDemo(selectedId, effectiveWalletCount);
+      router.push(`/o/${slug}`);
+    }, 420);
   };
 
   return (
@@ -274,12 +280,10 @@ function DemoPickerInner() {
                   <label className="block text-[10.5px] font-bold uppercase text-slate-500 dark:text-slate-400 mb-1">
                     Nominal Iuran (Rp)
                   </label>
-                  <input
-                    type="number"
-                    min={0}
+                  <RupiahInput
                     disabled={customDuesCycle === "none"}
                     value={customDuesCycle === "none" ? 0 : customDuesAmount}
-                    onChange={(e) => setCustomDuesAmount(Number(e.target.value) || 0)}
+                    onChange={(num) => setCustomDuesAmount(num)}
                     className="w-full rounded-xl px-3 py-2 text-xs font-mono-num font-bold bk-pill focus:outline-none disabled:opacity-50"
                   />
                 </div>
@@ -318,20 +322,18 @@ function DemoPickerInner() {
                         </option>
                       ))}
                     </select>
-                    <input
-                      type="number"
-                      min={0}
+                    <RupiahInput
                       value={w.opening_balance}
-                      onChange={(e) =>
+                      onChange={(num) =>
                         setCustomWallets((prev) =>
                           prev.map((item, i) =>
                             i === idx
-                              ? { ...item, opening_balance: Number(e.target.value) || 0 }
+                              ? { ...item, opening_balance: num }
                               : item
                           )
                         )
                       }
-                      className="sm:col-span-3 rounded-lg px-2.5 py-1.5 text-xs font-mono-num font-bold bg-white dark:bg-slate-900 border border-orange-200 dark:border-slate-700"
+                      className="sm:col-span-3 rounded-lg px-2.5 py-1.5 text-xs font-mono-num font-bold bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700"
                     />
                     <div className="sm:col-span-1 flex justify-end">
                       <button
@@ -397,6 +399,7 @@ function DemoPickerInner() {
           </a>
         </div>
       </main>
+      <TransitionOverlay show={Boolean(enteringMsg)} message={enteringMsg} />
     </div>
   );
 }

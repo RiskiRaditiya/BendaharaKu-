@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from "react";
 import { CheckCircle2, Save, Trash2, Upload } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
+import { RupiahInput } from "@/components/RupiahInput";
 import { processTransparentImageFile } from "@/lib/kwitansi";
 import { DUES_CYCLE_LABELS } from "@/lib/presets";
 import { useAppStore } from "@/lib/store";
@@ -102,13 +103,11 @@ export default function PengaturanPage() {
               <label className="block text-[10.5px] font-bold uppercase text-slate-500 dark:text-slate-400 mb-1">
                 Nominal Iuran per Siklus (Rp)
               </label>
-              <input
-                type="number"
-                min={0}
+              <RupiahInput
                 disabled={draft.dues_cycle === "none"}
                 value={draft.dues_cycle === "none" ? 0 : draft.dues_amount}
-                onChange={(e) =>
-                  setDraft({ ...draft, dues_amount: Number(e.target.value) || 0 })
+                onChange={(num) =>
+                  setDraft({ ...draft, dues_amount: num })
                 }
                 className="w-full rounded-xl px-3 py-2 text-xs font-mono-num font-bold bk-pill focus:outline-none disabled:opacity-50"
               />

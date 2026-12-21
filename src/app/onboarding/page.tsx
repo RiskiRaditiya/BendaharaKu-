@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Check, Plus, Trash2, Wallet } from "lucide-react";
 import { DUES_CYCLE_LABELS, ORG_PRESETS, WALLET_TYPE_LABELS } from "@/lib/presets";
+import { RupiahInput } from "@/components/RupiahInput";
 import { useAppStore } from "@/lib/store";
 import type { DuesCycle, OrgType, WalletType } from "@/lib/types";
 
@@ -224,12 +225,10 @@ export default function OnboardingPage() {
                   <label className="block text-[11px] font-bold uppercase text-slate-500 dark:text-slate-400 mb-1">
                     Nominal (Rp)
                   </label>
-                  <input
-                    type="number"
-                    min={0}
+                  <RupiahInput
                     disabled={duesCycle === "none"}
                     value={duesCycle === "none" ? 0 : duesAmount}
-                    onChange={(e) => setDuesAmount(Number(e.target.value))}
+                    onChange={(num) => setDuesAmount(num)}
                     className="w-full rounded-xl px-2.5 py-2 text-xs font-mono-num font-bold bk-pill focus:outline-none disabled:opacity-50"
                   />
                 </div>
@@ -297,15 +296,13 @@ export default function OnboardingPage() {
                     />
                   </div>
                   <div className="sm:col-span-2">
-                    <input
-                      type="number"
-                      min={0}
+                    <RupiahInput
                       value={w.opening_balance}
-                      onChange={(e) =>
-                        updateWallet(idx, { opening_balance: Number(e.target.value) || 0 })
+                      onChange={(num) =>
+                        updateWallet(idx, { opening_balance: num })
                       }
                       placeholder="Saldo Awal"
-                      className="w-full rounded-lg px-2.5 py-1.5 text-xs font-mono-num bg-white dark:bg-slate-900 border border-orange-200 dark:border-slate-700"
+                      className="w-full rounded-lg px-2.5 py-1.5 text-xs font-mono-num bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700"
                     />
                   </div>
                   <div className="sm:col-span-1 flex justify-end">

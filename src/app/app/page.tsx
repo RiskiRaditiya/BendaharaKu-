@@ -21,6 +21,7 @@ import {
 import { AppShell } from "@/components/AppShell";
 import { CashflowChart } from "@/components/CashflowChart";
 import { DemoGuidedTour, type TourStep } from "@/components/DemoGuidedTour";
+import { RupiahInput } from "@/components/RupiahInput";
 import { formatRupiah, WALLET_CARD_CLASS, WALLET_TYPE_LABELS } from "@/lib/presets";
 import { useAppStore } from "@/lib/store";
 import type { TransactionRecord, WalletType } from "@/lib/types";
@@ -69,12 +70,16 @@ export default function OrgDashboardPage() {
   const [description, setDescription] = useState("");
   const [savedNotice, setSavedNotice] = useState("");
 
-  // Cicilan, Rekonsiliasi, & Tutup Buku Modals
+  // Cicilan, Rekonsiliasi, Tutup Buku, & Confirm Pending Action Modals
   const [cicilanTx, setCicilanTx] = useState<TransactionRecord | null>(null);
-  const [cicilanAmount, setCicilanAmount] = useState("");
+  const [cicilanAmount, setCicilanAmount] = useState<number>(0);
+  const [confirmPendingAction, setConfirmPendingAction] = useState<{
+    tx: TransactionRecord;
+    mode: "approve" | "reject";
+  } | null>(null);
   const [showRekonModal, setShowRekonModal] = useState(false);
   const [rekonWalletId, setRekonWalletId] = useState("");
-  const [rekonActual, setRekonActual] = useState("");
+  const [rekonActual, setRekonActual] = useState<number>(0);
   const [rekonNote, setRekonNote] = useState("");
   const [showTutupBukuModal, setShowTutupBukuModal] = useState(false);
 
@@ -115,7 +120,7 @@ export default function OrgDashboardPage() {
     if (!cicilanTx) return;
     approvePartialTransaction(cicilanTx.id, Number(cicilanAmount) || 0);
     setCicilanTx(null);
-    setCicilanAmount("");
+    setCicilanAmount(0);
   };
 
   const handleConfirmRekon = (e: React.FormEvent) => {
@@ -192,7 +197,7 @@ export default function OrgDashboardPage() {
           onClick={() => {
             const first = enabledWallets[0];
             setRekonWalletId(first?.id || "");
-            setRekonActual(String(first?.current_balance || 0));
+            setRekonActual(first?.current_balance || 0);
             setShowRekonModal(true);
           }}
           className="flex flex-col items-center gap-1.5 py-2 rounded-2xl hover:bg-slate-100 dark:hover:bg-slate-800/60 transition-colors cursor-pointer active:scale-95"
@@ -276,7 +281,7 @@ export default function OrgDashboardPage() {
                   <div className="grid grid-cols-3 gap-1.5">
                     <button
                       type="button"
-                      onClick={() => approveTransaction(tx.id)}
+                      onClick={() => setConfirmPendingAction({ tx, mode: "approve" })}
                       className="py-2 px-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold inline-flex items-center justify-center gap-1 cursor-pointer"
                     >
                       <Check className="w-3.5 h-3.5" />
@@ -286,7 +291,7 @@ export default function OrgDashboardPage() {
                       type="button"
                       onClick={() => {
                         setCicilanTx(tx);
-                        setCicilanAmount(String(Math.round(remaining / 2)));
+                        setCicilanAmount(Math.round(remaining / 2));
                       }}
                       className="py-2 px-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-[11px] font-bold cursor-pointer"
                     >
@@ -294,7 +299,7 @@ export default function OrgDashboardPage() {
                     </button>
                     <button
                       type="button"
-                      onClick={() => rejectTransaction(tx.id)}
+                      onClick={() => setConfirmPendingAction({ tx, mode: "reject" })}
                       className="py-2 px-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-bold inline-flex items-center justify-center gap-1 cursor-pointer"
                     >
                       <X className="w-3.5 h-3.5" />
@@ -405,13 +410,11 @@ export default function OrgDashboardPage() {
                 <label className="block text-[10.5px] font-bold uppercase text-slate-500 dark:text-slate-400 mb-1">
                   Nominal (Rp)
                 </label>
-                <input
-                  type="number"
+                <RupiahInput
                   required
-                  min={1}
-                  placeholder="50000"
+                  placeholder="50.000"
                   value={amount}
-                  onChange={(e) => setAmount(e.target.value)}
+                  onChange={(num) => setAmount(num > 0 ? String(num) : "")}
                   className="w-full rounded-xl px-3 py-2 text-xs font-mono-num font-bold bk-pill focus:outline-none"
                 />
               </div>
@@ -533,6 +536,68 @@ export default function OrgDashboardPage() {
         </section>
       </div>
 
+      {/* Modal Konfirmasi Lunas / Tolak Pending */}
+      {confirmPendingAction && (
+        <div
+          onClick={(e) => e.target === e.currentTarget && setConfirmPendingAction(null)}
+          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-4"
+        >
+          <div className="bk-card w-full max-w-sm p-5 space-y-3.5">
+            <h2 className="font-display text-base font-extrabold">
+              {confirmPendingAction.mode === "approve"
+                ? "Konfirmasi Lunaskan Pengajuan?"
+                : "Konfirmasi Tolak Pengajuan?"}
+            </h2>
+            <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+              {confirmPendingAction.mode === "approve" ? (
+                <>
+                  Pengajuan <strong>{confirmPendingAction.tx.description}</strong> sebesar{" "}
+                  <strong className="font-mono-num">
+                    {formatRupiah(confirmPendingAction.tx.amount)}
+                  </strong>{" "}
+                  akan ditandai <strong>LUNAS</strong> dan otomatis menambah saldo dompet.
+                </>
+              ) : (
+                <>
+                  Pengajuan <strong>{confirmPendingAction.tx.description}</strong> sebesar{" "}
+                  <strong className="font-mono-num">
+                    {formatRupiah(confirmPendingAction.tx.amount)}
+                  </strong>{" "}
+                  akan <strong>DITOLAK</strong> dan tidak masuk ke saldo dompet.
+                </>
+              )}
+            </p>
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => setConfirmPendingAction(null)}
+                className="py-2.5 rounded-xl bk-pill text-xs font-bold cursor-pointer"
+              >
+                Batal
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  if (confirmPendingAction.mode === "approve") {
+                    approveTransaction(confirmPendingAction.tx.id);
+                  } else {
+                    rejectTransaction(confirmPendingAction.tx.id);
+                  }
+                  setConfirmPendingAction(null);
+                }}
+                className={`py-2.5 rounded-xl text-white text-xs font-bold cursor-pointer ${
+                  confirmPendingAction.mode === "approve"
+                    ? "bg-emerald-600 hover:bg-emerald-700"
+                    : "bg-rose-600 hover:bg-rose-700"
+                }`}
+              >
+                {confirmPendingAction.mode === "approve" ? "Ya, Lunaskan" : "Ya, Tolak"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Modal Cicilan */}
       {cicilanTx && (
         <div
@@ -554,12 +619,10 @@ export default function OrgDashboardPage() {
               {cicilanTx.description} (Target {formatRupiah(cicilanTx.amount)})
             </p>
             <form onSubmit={handleConfirmCicilan} className="space-y-3">
-              <input
-                type="number"
+              <RupiahInput
                 required
-                min={1}
                 value={cicilanAmount}
-                onChange={(e) => setCicilanAmount(e.target.value)}
+                onChange={(num) => setCicilanAmount(num)}
                 placeholder="Nominal cicilan diterima"
                 className="w-full rounded-xl px-3 py-2 text-sm font-mono-num font-bold bk-pill"
               />
@@ -601,7 +664,7 @@ export default function OrgDashboardPage() {
                   const id = e.target.value;
                   setRekonWalletId(id);
                   const w = enabledWallets.find((x) => x.id === id);
-                  if (w) setRekonActual(String(w.current_balance));
+                  if (w) setRekonActual(w.current_balance);
                 }}
                 className="w-full rounded-xl px-3 py-2 text-xs font-bold bk-pill"
               >
@@ -611,14 +674,18 @@ export default function OrgDashboardPage() {
                   </option>
                 ))}
               </select>
-              <input
-                type="number"
-                required
-                value={rekonActual}
-                onChange={(e) => setRekonActual(e.target.value)}
-                placeholder="Saldo aktual sebenarnya (Rp)"
-                className="w-full rounded-xl px-3 py-2 text-sm font-mono-num font-bold bk-pill"
-              />
+              <div>
+                <label className="block text-[10.5px] font-bold uppercase text-slate-500 mb-1">
+                  Saldo Aktual Sebenarnya (Rp)
+                </label>
+                <RupiahInput
+                  required
+                  value={rekonActual}
+                  onChange={(num) => setRekonActual(num)}
+                  placeholder="Contoh: 1.500.000"
+                  className="w-full rounded-xl px-3 py-2 text-sm font-mono-num font-bold bk-pill"
+                />
+              </div>
               <input
                 type="text"
                 value={rekonNote}

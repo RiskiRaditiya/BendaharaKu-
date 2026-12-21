@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { CalendarDays, CheckSquare, Plus, ShieldCheck } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
+import { RupiahInput } from "@/components/RupiahInput";
 import { formatRupiah } from "@/lib/presets";
 import { useAppStore } from "@/lib/store";
 import type { AttendanceRecord } from "@/lib/types";
@@ -124,11 +125,10 @@ export default function KegiatanPage() {
                 <label className="block text-[10.5px] font-bold uppercase text-slate-500 dark:text-slate-400 mb-1">
                   Estimasi Anggaran / RAB (Rp)
                 </label>
-                <input
-                  type="number"
-                  min={0}
+                <RupiahInput
                   value={rab}
-                  onChange={(e) => setRab(e.target.value)}
+                  onChange={(num) => setRab(String(num))}
+                  placeholder="0"
                   className="w-full rounded-xl px-3 py-2 text-xs font-mono-num font-bold bk-pill focus:outline-none"
                 />
               </div>

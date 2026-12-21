@@ -12,6 +12,7 @@ import {
   Wallet,
 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
+import { RupiahInput } from "@/components/RupiahInput";
 import { formatRupiah, WALLET_TYPE_LABELS } from "@/lib/presets";
 import { useAppStore } from "@/lib/store";
 import type { WalletType } from "@/lib/types";
@@ -163,11 +164,10 @@ export default function DompetPage() {
                 <label className="block text-[10.5px] font-bold uppercase text-slate-500 dark:text-slate-400 mb-1">
                   Saldo Awal (Rp)
                 </label>
-                <input
-                  type="number"
-                  min={0}
+                <RupiahInput
                   value={openingBalance}
-                  onChange={(e) => setOpeningBalance(e.target.value)}
+                  onChange={(num) => setOpeningBalance(String(num))}
+                  placeholder="0"
                   className="w-full rounded-xl px-3 py-2 text-xs font-mono-num font-bold bk-pill focus:outline-none"
                 />
               </div>
@@ -232,13 +232,11 @@ export default function DompetPage() {
                 <label className="block text-[10.5px] font-bold uppercase text-slate-500 dark:text-slate-400 mb-1">
                   Nominal Transfer (Rp)
                 </label>
-                <input
-                  type="number"
+                <RupiahInput
                   required
-                  min={1}
-                  placeholder="250000"
+                  placeholder="250.000"
                   value={transferAmount}
-                  onChange={(e) => setTransferAmount(e.target.value)}
+                  onChange={(num) => setTransferAmount(num > 0 ? String(num) : "")}
                   className="w-full rounded-xl px-3 py-2 text-xs font-mono-num font-bold bk-pill focus:outline-none"
                 />
               </div>
