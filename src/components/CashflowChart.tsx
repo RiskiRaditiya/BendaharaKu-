@@ -37,7 +37,7 @@ export function CashflowChart({
   );
 
   return (
-    <section className="bk-card p-4 sm:p-5 space-y-3.5 border-t-4 border-t-orange-500">
+    <section className="bk-card p-4 sm:p-5 space-y-3.5 border-t-4 border-t-emerald-600">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 className="font-display text-sm sm:text-base font-extrabold">{title}</h2>

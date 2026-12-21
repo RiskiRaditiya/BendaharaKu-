@@ -45,9 +45,9 @@ export function DemoGuidedTour({
     if (!el) return;
 
     el.scrollIntoView({ behavior: "smooth", block: "center" });
-    el.classList.add("ring-2", "ring-orange-500", "ring-offset-2", "ring-offset-transparent", "rounded-2xl");
+    el.classList.add("ring-2", "ring-emerald-500", "ring-offset-2", "ring-offset-transparent", "rounded-2xl");
     return () => {
-      el.classList.remove("ring-2", "ring-orange-500", "ring-offset-2", "ring-offset-transparent", "rounded-2xl");
+      el.classList.remove("ring-2", "ring-emerald-500", "ring-offset-2", "ring-offset-transparent", "rounded-2xl");
     };
   }, [open, idx, steps]);
 
@@ -67,9 +67,9 @@ export function DemoGuidedTour({
 
   return (
     <div className="fixed bottom-20 md:bottom-6 left-3 right-3 sm:left-auto sm:right-6 z-50 sm:w-[360px]">
-      <div className="bk-card p-4 border-2 border-orange-500 shadow-2xl space-y-3 bg-white dark:bg-[#0F1623]">
+      <div className="bk-card p-4 border-2 border-emerald-600 shadow-2xl space-y-3 bg-white dark:bg-[#111827]">
         <div className="flex items-start justify-between gap-2">
-          <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bk-pill text-[10.5px] font-mono-num font-bold text-orange-700 dark:text-orange-300">
+          <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-500/15 text-[10.5px] font-mono-num font-bold text-emerald-700 dark:text-emerald-300">
             <Sparkles className="w-3 h-3" />
             <span>
               Panduan Mode Demo ({idx + 1}/{steps.length})

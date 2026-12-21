@@ -134,75 +134,95 @@ export default function OrgDashboardPage() {
       title={activeOrg?.name || "Dashboard Bendahara"}
       subtitle={`Portal Publik: /o/${activeOrg?.slug || "-"} • ${enabledWallets.length} dompet aktif`}
     >
-      {/* Hero Consolidated Balance (Signature Bendahara2026) */}
-      <section id="admin-tour-hero" className="bk-hero-saldo p-5 space-y-4">
-        <div className="flex flex-wrap items-start justify-between gap-3">
+      {/* 1. Signature Deep-Emerald Hero Debit Card */}
+      <section id="admin-tour-hero" className="bk-hero-saldo p-5 sm:p-6 space-y-4">
+        <div className="flex items-start justify-between gap-3">
           <div>
-            <div className="text-[11px] font-mono-num uppercase font-extrabold bk-hero-saldo-title">
+            <div className="text-[11px] font-mono-num uppercase font-bold text-emerald-200">
               Total Saldo Gabungan ({enabledWallets.length} Dompet Aktif)
             </div>
-            <div className="font-mono-num text-3xl sm:text-4xl font-black mt-1 bk-hero-saldo-amount">
+            <div className="font-mono-num text-3xl sm:text-4xl font-black mt-1 text-white tracking-tight">
               {formatRupiah(totalBalance)}
             </div>
           </div>
-          <div className="flex items-center gap-1.5 flex-wrap">
+          {activeOrg?.settings.modules.public_portal && (
             <Link
-              href="/app/dompet"
-              className="bk-btn-primary px-3 py-2 rounded-xl text-xs inline-flex items-center gap-1.5"
+              href={`/o/${activeOrg.slug}`}
+              className="px-3 py-1.5 rounded-xl bg-white text-emerald-900 hover:bg-emerald-50 text-xs font-extrabold inline-flex items-center gap-1.5 shrink-0 shadow-sm"
             >
-              <Plus className="w-3.5 h-3.5" />
-              <span>Dompet</span>
+              <span>Portal User</span>
             </Link>
-            <button
-              type="button"
-              onClick={() => {
-                const first = enabledWallets[0];
-                setRekonWalletId(first?.id || "");
-                setRekonActual(String(first?.current_balance || 0));
-                setShowRekonModal(true);
-              }}
-              className="px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-orange-300 dark:border-slate-700 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
-            >
-              <Scale className="w-3.5 h-3.5 text-orange-600 dark:text-orange-400" />
-              <span>Rekonsiliasi</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setShowTutupBukuModal(true)}
-              className="px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-orange-300 dark:border-slate-700 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
-            >
-              <Lock className="w-3.5 h-3.5 text-orange-600 dark:text-orange-400" />
-              <span>Tutup Buku</span>
-            </button>
-            {activeOrg?.settings.modules.public_portal && (
-              <Link
-                href={`/o/${activeOrg.slug}`}
-                className="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold inline-flex items-center gap-1.5"
-              >
-                <span>Portal User</span>
-              </Link>
-            )}
-          </div>
+          )}
         </div>
 
-        <div className="grid grid-cols-2 gap-2.5">
-          <div className="bk-flow-in p-3">
-            <div className="text-[10.5px] font-mono-num uppercase font-bold text-emerald-700 dark:text-emerald-400">
+        <div className="grid grid-cols-2 gap-2.5 pt-1">
+          <div className="rounded-xl bg-white/10 backdrop-blur-xs border border-white/15 px-3 py-2.5">
+            <div className="text-[10px] font-mono-num uppercase font-bold text-emerald-200">
               Total Pemasukan
             </div>
-            <div className="font-mono-num text-base sm:text-lg font-extrabold text-emerald-700 dark:text-emerald-300 mt-0.5">
-              {formatRupiah(totalIncome)}
+            <div className="font-mono-num text-sm sm:text-base font-extrabold text-white mt-0.5">
+              +{formatRupiah(totalIncome)}
             </div>
           </div>
-          <div className="bk-flow-out p-3">
-            <div className="text-[10.5px] font-mono-num uppercase font-bold text-rose-700 dark:text-rose-400">
+          <div className="rounded-xl bg-white/10 backdrop-blur-xs border border-white/15 px-3 py-2.5">
+            <div className="text-[10px] font-mono-num uppercase font-bold text-rose-200">
               Total Pengeluaran
             </div>
-            <div className="font-mono-num text-base sm:text-lg font-extrabold text-rose-700 dark:text-rose-300 mt-0.5">
-              {formatRupiah(totalExpense)}
+            <div className="font-mono-num text-sm sm:text-base font-extrabold text-white mt-0.5">
+              -{formatRupiah(totalExpense)}
             </div>
           </div>
         </div>
+      </section>
+
+      {/* 2. 4 Circular Admin Quick Actions (Digital Bank Style) */}
+      <section className="grid grid-cols-4 gap-2 py-1">
+        <Link
+          href="/app/dompet"
+          className="flex flex-col items-center gap-1.5 py-2 rounded-2xl hover:bg-slate-100 dark:hover:bg-slate-800/60 transition-colors active:scale-95"
+        >
+          <span className="w-12 h-12 rounded-2xl bk-card flex items-center justify-center text-emerald-700 dark:text-emerald-400">
+            <Plus className="w-5 h-5" />
+          </span>
+          <span className="text-[11px] font-bold text-slate-700 dark:text-slate-200">Dompet</span>
+        </Link>
+
+        <button
+          type="button"
+          onClick={() => {
+            const first = enabledWallets[0];
+            setRekonWalletId(first?.id || "");
+            setRekonActual(String(first?.current_balance || 0));
+            setShowRekonModal(true);
+          }}
+          className="flex flex-col items-center gap-1.5 py-2 rounded-2xl hover:bg-slate-100 dark:hover:bg-slate-800/60 transition-colors cursor-pointer active:scale-95"
+        >
+          <span className="w-12 h-12 rounded-2xl bk-card flex items-center justify-center text-emerald-700 dark:text-emerald-400">
+            <Scale className="w-5 h-5" />
+          </span>
+          <span className="text-[11px] font-bold text-slate-700 dark:text-slate-200">Rekonsiliasi</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setShowTutupBukuModal(true)}
+          className="flex flex-col items-center gap-1.5 py-2 rounded-2xl hover:bg-slate-100 dark:hover:bg-slate-800/60 transition-colors cursor-pointer active:scale-95"
+        >
+          <span className="w-12 h-12 rounded-2xl bk-card flex items-center justify-center text-emerald-700 dark:text-emerald-400">
+            <Lock className="w-5 h-5" />
+          </span>
+          <span className="text-[11px] font-bold text-slate-700 dark:text-slate-200">Tutup Buku</span>
+        </button>
+
+        <Link
+          href="/app/kegiatan"
+          className="flex flex-col items-center gap-1.5 py-2 rounded-2xl hover:bg-slate-100 dark:hover:bg-slate-800/60 transition-colors active:scale-95"
+        >
+          <span className="w-12 h-12 rounded-2xl bk-card flex items-center justify-center text-emerald-700 dark:text-emerald-400">
+            <Wallet className="w-5 h-5" />
+          </span>
+          <span className="text-[11px] font-bold text-slate-700 dark:text-slate-200">Proker</span>
+        </Link>
       </section>
 
       {/* Antrean Verifikasi Pending (Terima / Cicilan / Tolak - Mirip Bendahara2026) */}
@@ -288,38 +308,40 @@ export default function OrgDashboardPage() {
         )}
       </section>
 
-      {/* Dynamic Wallets Grid */}
+      {/* Horizontal Snap-Scroll ATM Wallet Cards */}
       <section className="space-y-2.5">
         <div className="flex items-center justify-between px-1">
           <h2 className="font-display text-sm sm:text-base font-extrabold">
-            Saldo Per Dompet Dinamis
+            Saldo Per Dompet ({enabledWallets.length})
           </h2>
           <Link
             href="/app/dompet"
-            className="text-xs font-bold text-orange-600 dark:text-orange-400 hover:underline"
+            className="text-xs font-bold text-emerald-700 dark:text-emerald-400 hover:underline"
           >
-            Lihat Semua ({activeWallets.length})
+            Kelola Semua
           </Link>
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+        <div className="flex sm:grid sm:grid-cols-2 lg:grid-cols-3 gap-2.5 overflow-x-auto snap-x snap-mandatory no-scrollbar pb-1">
           {enabledWallets.map((w) => (
             <div
               key={w.id}
-              className={`${WALLET_CARD_CLASS[w.type]} p-3.5 flex items-center justify-between gap-3`}
+              className={`${WALLET_CARD_CLASS[w.type]} snap-start shrink-0 w-[235px] sm:w-auto p-3.5 flex flex-col justify-between gap-2.5 shadow-xs`}
             >
-              <div className="flex items-center gap-2.5 min-w-0">
-                <div className="w-9 h-9 rounded-xl bg-white/85 dark:bg-slate-900/75 flex items-center justify-center shrink-0">
+              <div className="flex items-center justify-between gap-2">
+                <div className="w-8 h-8 rounded-xl bk-pill text-slate-700 dark:text-slate-200 flex items-center justify-center shrink-0">
                   <WalletIcon type={w.type} />
                 </div>
-                <div className="min-w-0">
-                  <div className="text-xs sm:text-sm font-extrabold truncate">{w.name}</div>
-                  <div className="text-[10.5px] text-slate-600 dark:text-slate-300 truncate font-mono-num">
-                    {WALLET_TYPE_LABELS[w.type]}
-                  </div>
-                </div>
+                <span className="text-[10px] font-mono-num font-bold text-slate-500 dark:text-slate-400 uppercase">
+                  {WALLET_TYPE_LABELS[w.type]}
+                </span>
               </div>
-              <div className="font-mono-num text-xs sm:text-sm font-black shrink-0">
-                {formatRupiah(w.current_balance)}
+              <div>
+                <div className="text-xs font-bold text-slate-600 dark:text-slate-300 truncate">
+                  {w.name}
+                </div>
+                <div className="font-mono-num text-base font-black mt-0.5">
+                  {formatRupiah(w.current_balance)}
+                </div>
               </div>
             </div>
           ))}

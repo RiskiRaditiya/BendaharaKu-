@@ -253,7 +253,7 @@ export default function PublicPortalPage() {
   return (
     <div className="min-h-screen flex flex-col pb-22 md:pb-10">
       {/* Top Header */}
-      <header className="sticky top-0 z-40 border-b border-orange-200/80 dark:border-slate-800 bg-white/92 dark:bg-[#080C14]/92 backdrop-blur-md">
+      <header className="sticky top-0 z-40 border-b border-slate-200/80 dark:border-slate-800/90 bg-white/92 dark:bg-[#090D16]/92 backdrop-blur-md">
         <div className="max-w-5xl mx-auto px-3.5 sm:px-5 min-h-14 py-2 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2.5 min-w-0 flex-1">
             <div className="w-9 h-9 rounded-xl bk-btn-primary flex items-center justify-center shrink-0">
@@ -317,7 +317,7 @@ export default function PublicPortalPage() {
             <button
               type="button"
               onClick={toggleTheme}
-              className="w-8 h-8 rounded-full bk-pill flex items-center justify-center text-orange-600 dark:text-orange-400 cursor-pointer shrink-0"
+              className="w-8 h-8 rounded-full bk-pill flex items-center justify-center text-emerald-700 dark:text-emerald-400 cursor-pointer shrink-0"
               title="Ganti Tema"
             >
               {theme === "dark" ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
@@ -327,31 +327,18 @@ export default function PublicPortalPage() {
       </header>
 
       <main className="max-w-5xl w-full mx-auto px-3.5 sm:px-5 py-4 sm:py-6 space-y-4 flex-1">
-        {/* TAB 1: DASHBOARD USER */}
+        {/* TAB 1: DASHBOARD USER (CLEAN DIGITAL BANK LAYOUT) */}
         {tab === "dashboard" && (
           <>
-            <section className="bk-greeting-card p-4 sm:p-5">
-              <div className="inline-flex items-center gap-1.5 text-[10.5px] font-mono-num font-bold text-emerald-700 dark:text-emerald-400 uppercase">
-                <ShieldCheck className="w-3.5 h-3.5" />
-                <span>Transparansi Real-Time Aktif</span>
-              </div>
-              <h1 className="font-display text-base sm:text-xl font-extrabold mt-0.5 truncate">
-                Selamat Datang di Kas {org.name}
-              </h1>
-              <p className="text-xs text-slate-600 dark:text-slate-300 mt-0.5">
-                Pantau total saldo di {orgWallets.length} dompet, ajukan bayar kas mandiri, dan
-                unduh kwitansi resmi kapan saja.
-              </p>
-            </section>
-
-            {/* Hero Saldo */}
-            <section id="tour-hero-saldo" className="bk-hero-saldo p-5 space-y-4">
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <div>
-                  <div className="text-[11px] font-mono-num uppercase font-extrabold bk-hero-saldo-title">
-                    TOTAL SALDO GABUNGAN ({orgWallets.length} DOMPET AKTIF)
+            {/* 1. Signature Deep-Emerald Hero Debit Card */}
+            <section id="tour-hero-saldo" className="bk-hero-saldo p-5 sm:p-6 space-y-4">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <div className="inline-flex items-center gap-1.5 text-[10.5px] font-mono-num uppercase font-bold text-emerald-200">
+                    <ShieldCheck className="w-3.5 h-3.5" />
+                    <span>Total Saldo ({orgWallets.length} Dompet Aktif)</span>
                   </div>
-                  <div className="font-mono-num text-3xl sm:text-4xl font-black mt-1 bk-hero-saldo-amount">
+                  <div className="font-mono-num text-3xl sm:text-4xl font-black mt-1 text-white tracking-tight">
                     {formatRupiah(totalBalance)}
                   </div>
                 </div>
@@ -359,148 +346,118 @@ export default function PublicPortalPage() {
                   <button
                     type="button"
                     onClick={openPayWizard}
-                    className="bk-btn-primary px-3.5 py-2 rounded-xl text-xs inline-flex items-center gap-1.5 cursor-pointer"
+                    className="px-3.5 py-2 rounded-xl bg-white text-emerald-900 hover:bg-emerald-50 text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer shadow-sm shrink-0"
                   >
                     <Coins className="w-3.5 h-3.5" />
-                    <span>Bayar Kas Mandiri</span>
+                    <span>Bayar Kas</span>
                   </button>
                 )}
               </div>
 
-              <div className="grid grid-cols-2 gap-2.5">
-                <div className="bk-flow-in p-3">
-                  <div className="text-[10px] font-mono-num uppercase font-bold text-emerald-700 dark:text-emerald-400">
+              <div className="grid grid-cols-2 gap-2.5 pt-1">
+                <div className="rounded-xl bg-white/10 backdrop-blur-xs border border-white/15 px-3 py-2.5">
+                  <div className="text-[10px] font-mono-num uppercase font-bold text-emerald-200">
                     Total Pemasukan
                   </div>
-                  <div className="font-mono-num text-sm sm:text-lg font-extrabold text-emerald-700 dark:text-emerald-300 mt-0.5">
-                    {formatRupiah(totalIn)}
+                  <div className="font-mono-num text-sm sm:text-base font-extrabold text-white mt-0.5">
+                    +{formatRupiah(totalIn)}
                   </div>
                 </div>
-                <div className="bk-flow-out p-3">
-                  <div className="text-[10px] font-mono-num uppercase font-bold text-rose-700 dark:text-rose-400">
+                <div className="rounded-xl bg-white/10 backdrop-blur-xs border border-white/15 px-3 py-2.5">
+                  <div className="text-[10px] font-mono-num uppercase font-bold text-rose-200">
                     Total Pengeluaran
                   </div>
-                  <div className="font-mono-num text-sm sm:text-lg font-extrabold text-rose-700 dark:text-rose-300 mt-0.5">
-                    {formatRupiah(totalOut)}
+                  <div className="font-mono-num text-sm sm:text-base font-extrabold text-white mt-0.5">
+                    -{formatRupiah(totalOut)}
                   </div>
                 </div>
               </div>
             </section>
 
-            {/* Sub-Saldo Per Dompet Dinamis */}
+            {/* 2. 4 Circular Quick Actions (Digital Bank Style) */}
+            <section id="tour-quick-menu" className="grid grid-cols-4 gap-2 py-1">
+              {[
+                { id: "kas" as const, label: "Bayar Kas", icon: Coins },
+                { id: "riwayat" as const, label: "Riwayat", icon: Receipt },
+                ...(org.settings.modules.proker
+                  ? [{ id: "kegiatan" as const, label: "Proker", icon: Briefcase }]
+                  : []),
+                { id: "laporan" as const, label: "Laporan", icon: BarChart3 },
+              ].map((act) => {
+                const Icon = act.icon;
+                return (
+                  <button
+                    key={act.id}
+                    type="button"
+                    onClick={() => setTab(act.id)}
+                    className="flex flex-col items-center gap-1.5 py-2 rounded-2xl hover:bg-slate-100 dark:hover:bg-slate-800/60 transition-colors cursor-pointer active:scale-95"
+                  >
+                    <span className="w-12 h-12 rounded-2xl bk-card flex items-center justify-center text-emerald-700 dark:text-emerald-400">
+                      <Icon className="w-5 h-5" />
+                    </span>
+                    <span className="text-[11px] font-bold text-slate-700 dark:text-slate-200">
+                      {act.label}
+                    </span>
+                  </button>
+                );
+              })}
+            </section>
+
+            {/* 3. Horizontal Snap-Scroll ATM Wallet Cards */}
             <section className="space-y-2.5">
               <div className="flex items-center justify-between px-0.5">
                 <h2 className="font-display text-sm sm:text-base font-extrabold">
-                  Rincian Saldo Per Dompet
+                  Dompet & Rekening ({orgWallets.length})
                 </h2>
-                <span className="text-[11px] font-mono-num text-slate-500 dark:text-slate-400">
-                  {orgWallets.length} penyimpanan
+                <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                  Geser untuk lihat semua
                 </span>
               </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+              <div className="flex sm:grid sm:grid-cols-2 lg:grid-cols-3 gap-2.5 overflow-x-auto snap-x snap-mandatory no-scrollbar pb-1">
                 {orgWallets.map((w) => (
                   <div
                     key={w.id}
-                    className={`${WALLET_CARD_CLASS[w.type]} p-3.5 flex items-center justify-between gap-2.5`}
+                    className={`${WALLET_CARD_CLASS[w.type]} snap-start shrink-0 w-[235px] sm:w-auto p-3.5 flex flex-col justify-between gap-2.5 shadow-xs`}
                   >
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <div className="w-9 h-9 rounded-xl bg-white/85 dark:bg-slate-900/75 flex items-center justify-center shrink-0">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="w-8 h-8 rounded-xl bk-pill text-slate-700 dark:text-slate-200 flex items-center justify-center shrink-0">
                         <WalletIcon type={w.type} />
                       </div>
-                      <div className="min-w-0">
-                        <div className="text-xs sm:text-sm font-extrabold truncate">{w.name}</div>
-                        <div className="text-[10.5px] font-mono-num text-slate-600 dark:text-slate-300 truncate">
-                          {WALLET_TYPE_LABELS[w.type]}
-                        </div>
-                      </div>
+                      <span className="text-[10px] font-mono-num font-bold text-slate-500 dark:text-slate-400 uppercase">
+                        {WALLET_TYPE_LABELS[w.type]}
+                      </span>
                     </div>
-                    <div className="font-mono-num text-xs sm:text-sm font-black shrink-0">
-                      {formatRupiah(w.current_balance)}
+                    <div>
+                      <div className="text-xs font-bold text-slate-600 dark:text-slate-300 truncate">
+                        {w.name}
+                      </div>
+                      <div className="font-mono-num text-base font-black mt-0.5">
+                        {formatRupiah(w.current_balance)}
+                      </div>
                     </div>
                   </div>
                 ))}
               </div>
             </section>
 
-            {/* Grafik Arus Kas Bulanan */}
+            {/* 4. Grafik Arus Kas */}
             <CashflowChart transactions={orgTransactions} />
 
-            {/* Quick Menu Grid (Mirip Bendahara2026) */}
-            <section id="tour-quick-menu" className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-              <button
-                type="button"
-                onClick={() => setTab("kas")}
-                className="bk-menu-card p-3.5 text-left space-y-1.5 cursor-pointer"
-              >
-                <div className="w-9 h-9 rounded-xl bk-pill text-orange-600 dark:text-orange-400 flex items-center justify-center">
-                  <Coins className="w-4.5 h-4.5" />
-                </div>
-                <div className="font-display text-sm font-extrabold">Bayar Kas</div>
-                <div className="text-[11px] text-slate-500 dark:text-slate-400">
-                  Cek lunas & kwitansi
-                </div>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setTab("riwayat")}
-                className="bk-menu-card p-3.5 text-left space-y-1.5 cursor-pointer"
-              >
-                <div className="w-9 h-9 rounded-xl bk-pill text-orange-600 dark:text-orange-400 flex items-center justify-center">
-                  <Receipt className="w-4.5 h-4.5" />
-                </div>
-                <div className="font-display text-sm font-extrabold">Riwayat Kas</div>
-                <div className="text-[11px] text-slate-500 dark:text-slate-400">
-                  {orgTransactions.length} transaksi & bukti
-                </div>
-              </button>
-
-              {org.settings.modules.proker && (
-                <button
-                  type="button"
-                  onClick={() => setTab("kegiatan")}
-                  className="bk-menu-card p-3.5 text-left space-y-1.5 cursor-pointer"
-                >
-                  <div className="w-9 h-9 rounded-xl bk-pill text-orange-600 dark:text-orange-400 flex items-center justify-center">
-                    <Briefcase className="w-4.5 h-4.5" />
-                  </div>
-                  <div className="font-display text-sm font-extrabold">Program Kerja</div>
-                  <div className="text-[11px] text-slate-500 dark:text-slate-400">
-                    {orgActivities.length} proker & RAB
-                  </div>
-                </button>
-              )}
-
-              <button
-                type="button"
-                onClick={() => setTab("laporan")}
-                className="bk-menu-card p-3.5 text-left space-y-1.5 cursor-pointer"
-              >
-                <div className="w-9 h-9 rounded-xl bk-pill text-orange-600 dark:text-orange-400 flex items-center justify-center">
-                  <BarChart3 className="w-4.5 h-4.5" />
-                </div>
-                <div className="font-display text-sm font-extrabold">Laporan</div>
-                <div className="text-[11px] text-slate-500 dark:text-slate-400">
-                  Grafik & export Excel
-                </div>
-              </button>
-            </section>
-
-            {/* Transaksi Terkini (klik untuk Detail Bukti) */}
-            <section className="bk-card p-4 sm:p-5 space-y-3">
-              <div className="flex items-center justify-between">
+            {/* 5. Clean Divider-Style Recent Transactions (Zero Box-in-Box Clutter) */}
+            <section className="bk-card overflow-hidden">
+              <div className="px-4 py-3.5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
                 <h2 className="font-display text-sm sm:text-base font-extrabold">
                   Transaksi Terkini
                 </h2>
                 <button
                   type="button"
                   onClick={() => setTab("riwayat")}
-                  className="text-xs font-bold text-orange-600 dark:text-orange-400 cursor-pointer"
+                  className="text-xs font-bold text-emerald-700 dark:text-emerald-400 cursor-pointer"
                 >
                   Lihat Semua
                 </button>
               </div>
-              <div className="space-y-2">
+              <div className="divide-y divide-slate-100 dark:divide-slate-800">
                 {orgTransactions.slice(0, 5).map((tx) => {
                   const isInc = tx.type === "income";
                   const isTrf = tx.type === "transfer";
@@ -509,16 +466,16 @@ export default function PublicPortalPage() {
                       key={tx.id}
                       type="button"
                       onClick={() => setDetailTx(tx)}
-                      className="w-full p-3 rounded-xl bk-pill hover:border-orange-400 flex items-center justify-between gap-2.5 text-left cursor-pointer"
+                      className="w-full px-4 py-3 hover:bg-slate-50 dark:hover:bg-slate-800/40 flex items-center justify-between gap-3 text-left cursor-pointer transition-colors"
                     >
-                      <div className="flex items-center gap-2.5 min-w-0">
+                      <div className="flex items-center gap-3 min-w-0">
                         <div
-                          className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
+                          className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 ${
                             isTrf
-                              ? "bg-sky-100 text-sky-700 dark:bg-sky-500/15 dark:text-sky-400"
+                              ? "bg-sky-50 text-sky-600 dark:bg-sky-500/15 dark:text-sky-400"
                               : isInc
-                              ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-400"
-                              : "bg-rose-100 text-rose-700 dark:bg-rose-500/15 dark:text-rose-400"
+                              ? "bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-400"
+                              : "bg-rose-50 text-rose-600 dark:bg-rose-500/15 dark:text-rose-400"
                           }`}
                         >
                           {isTrf ? (
@@ -530,7 +487,7 @@ export default function PublicPortalPage() {
                           )}
                         </div>
                         <div className="min-w-0">
-                          <div className="text-xs font-bold truncate flex items-center gap-1.5">
+                          <div className="text-xs sm:text-sm font-bold truncate flex items-center gap-1.5">
                             <span className="truncate">{tx.description}</span>
                             {tx.status === "pending" && (
                               <span className="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300 text-[9px] font-mono-num shrink-0">
@@ -852,10 +809,10 @@ export default function PublicPortalPage() {
         )}
       </main>
 
-      {/* Mobile Bottom Navigation Dock */}
+      {/* Mobile Bottom Navigation Dock (Emerald Treasury) */}
       <nav
         aria-label="Navigasi Bawah User"
-        className="md:hidden fixed bottom-0 left-0 right-0 z-40 h-[68px] bg-white/98 dark:bg-[#080C14]/98 border-t border-orange-200 dark:border-slate-800 px-2 flex items-center justify-around shadow-[0_-4px_20px_rgba(234,88,12,0.08)]"
+        className="md:hidden fixed bottom-0 left-0 right-0 z-40 h-[66px] bg-white/98 dark:bg-[#090D16]/98 border-t border-slate-200 dark:border-slate-800 px-2 flex items-center justify-around shadow-[0_-4px_20px_rgba(15,23,42,0.06)]"
       >
         {navItems.map((item) => {
           const Icon = item.icon;
@@ -867,14 +824,14 @@ export default function PublicPortalPage() {
               onClick={() => setTab(item.id)}
               className={`flex-1 max-w-[82px] flex flex-col items-center justify-center gap-0.5 cursor-pointer transition-transform active:scale-95 ${
                 active
-                  ? "text-orange-600 dark:text-orange-400"
+                  ? "text-emerald-700 dark:text-emerald-400"
                   : "text-slate-500 dark:text-slate-400"
               }`}
             >
               <span
                 className={`w-9 h-7 rounded-xl flex items-center justify-center transition-all ${
                   active
-                    ? "bg-gradient-to-br from-[#FF7300] to-[#EA580C] text-white shadow-sm shadow-orange-500/35"
+                    ? "bg-gradient-to-br from-[#059669] to-[#047857] text-white shadow-sm shadow-emerald-600/30"
                     : ""
                 }`}
               >
